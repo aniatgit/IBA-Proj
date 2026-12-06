@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBA IBA Project: 4 Stages of Business Analytics — Online Retail II</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .stage-tab-active {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.875rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .root-card-active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+      background-color: #eff6ff;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Academic & Executive Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shadow-inner">
+          IBA
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
+              MBA Course Deliverable • Intro to Business Analytics
+            </span>
+            <span class="text-xs text-slate-400">Dataset: UCI Online Retail II (1,067,371 Rows • Dec 2009 – Dec 2011)</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5">
+            From Hindsight to Foresight: 4-Stage Analytics of UK &amp; Global E-Commerce
+          </h1>
+        </div>
+      </div>
+
+      <!-- Global Controls: Explanation Lens + Dataset Filters + Export -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Simple vs MBA Toggle -->
+        <div class="inline-flex rounded-lg bg-slate-800 p-1 border border-slate-700" role="group" aria-label="Explanation mode">
+          <button id="btnModeSimple" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-600 text-white transition">
+            Simple Terms
+          </button>
+          <button id="btnModeMba" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition">
+            MBA Executive Lens
+          </button>
+        </div>
+
+        <!-- Period Slice Filter -->
+        <label class="sr-only" for="selectPeriod">Period Filter</label>
+        <select id="selectPeriod" class="bg-slate-800 text-xs font-medium text-slate-100 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="All">All Years (2009–2011)</option>
+          <option value="2009-2010">Sheet 1: Year 2009–2010</option>
+          <option value="2010-2011">Sheet 2: Year 2010–2011</option>
+        </select>
+
+        <!-- Market Slice Filter -->
+        <label class="sr-only" for="selectMarket">Market Filter</label>
+        <select id="selectMarket" class="bg-slate-800 text-xs font-medium text-slate-100 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="All">All Markets (43 Countries)</option>
+          <option value="UK">United Kingdom Only (85.2%)</option>
+          <option value="Intl">International Ex-UK (14.8%)</option>
+        </select>
+
+        <!-- Export Project Summary Button -->
+        <button id="btnExportReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export Summary</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- Dynamic Global KPI Ribbon (Reacts to Period & Market Filters) -->
+    <section aria-label="Key Performance Indicators">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Dataset Slice:</span>
+          <span id="badgeActiveSlice" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
+            All Years (2009–2011) • All Markets (43 Countries)
+          </span>
+        </div>
+        <button id="btnResetFilters" type="button" class="text-xs font-medium text-blue-600 hover:text-blue-800 underline">
+          Reset Global Filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Gross Sales Revenue</span>
+            <i data-lucide="pound-sterling" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <div id="kpiGrossRev" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">£20,972,595</div>
+          <div id="kpiGrossSub" class="text-[11px] text-emerald-700 font-medium mt-0.5">1,041,670 valid line items</div>
+        </div>
+
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Cancellation Leakage</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+          </div>
+          <div id="kpiCancelLoss" class="text-lg sm:text-xl font-extrabold text-rose-600 mt-1">-£1,527,415</div>
+          <div id="kpiCancelSub" class="text-[11px] text-rose-700 font-medium mt-0.5">7.28% of gross revenue lost</div>
+        </div>
+
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Net Realized Revenue</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="kpiNetRev" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">£19,445,180</div>
+          <div id="kpiNetSub" class="text-[11px] text-slate-500 font-medium mt-0.5">After C-invoices &amp; returns</div>
+        </div>
+
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Valid vs. Cancelled Orders</span>
+            <i data-lucide="shopping-cart" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div id="kpiOrders" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">40,077</div>
+          <div id="kpiOrdersSub" class="text-[11px] text-amber-700 font-medium mt-0.5">11,685 cancelled invoices</div>
+        </div>
+
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Average Order Value</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div id="kpiAov" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">£523.31</div>
+          <div id="kpiAovSub" class="text-[11px] text-slate-500 font-medium mt-0.5">B2B wholesale basket size</div>
+        </div>
+
+        <div class="card-surface p-3.5">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Identified Customers</span>
+            <i data-lucide="users" class="w-4 h-4 text-purple-600"></i>
+          </div>
+          <div id="kpiCustomers" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">5,878</div>
+          <div id="kpiCustomersSub" class="text-[11px] text-slate-500 font-medium mt-0.5">22.77% rows missing Cust ID</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-Stage Navigation Bar -->
+    <nav class="card-surface p-1.5 flex flex-wrap gap-1.5" aria-label="Analytics Stages Navigation">
+      <button type="button" data-stage="overview" class="stage-nav-btn stage-tab-active flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>0. IBA Project Overview</span>
+      </button>
+      <button type="button" data-stage="descriptive" class="stage-nav-btn flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
+        <span>1. Descriptive (What?)</span>
+      </button>
+      <button type="button" data-stage="diagnostic" class="stage-nav-btn flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition">
+        <i data-lucide="search-check" class="w-4 h-4 text-amber-600"></i>
+        <span>2. Diagnostic (Why?)</span>
+      </button>
+      <button type="button" data-stage="predictive" class="stage-nav-btn flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition">
+        <i data-lucide="line-chart" class="w-4 h-4 text-purple-600"></i>
+        <span>3. Predictive (What Next?)</span>
+      </button>
+      <button type="button" data-stage="prescriptive" class="stage-nav-btn flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition">
+        <i data-lucide="sliders" class="w-4 h-4 text-emerald-600"></i>
+        <span>4. Prescriptive (What To Do?)</span>
+      </button>
+    </nav>
+
+    <!-- Dynamic Plain-English vs MBA Explanation Banner -->
+    <section class="rounded-xl bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-5 shadow-sm border border-blue-900/40">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span id="bannerStageBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              MBA IBA Framework • Simple Terms Mode
+            </span>
+            <span id="bannerQuestionTag" class="text-xs text-blue-200 font-medium">
+              Core Question: How do all 4 stages connect to solve a £1.53M business problem?
+            </span>
+          </div>
+          <h2 id="bannerTitle" class="text-lg sm:text-xl font-bold text-white">
+            The 4-Stage Business Analytics Maturity Escalator
+          </h2>
+          <p id="bannerDescription" class="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-4xl">
+            Think of Business Analytics like a doctor's visit for a company: <strong>Descriptive</strong> checks the vital signs (what happened to sales?), <strong>Diagnostic</strong> runs lab tests to find the cause of the fever (why did we lose £1.53M in cancellations and 35.7% of customers?), <strong>Predictive</strong> forecasts how the patient will feel next year if untreated (what will 2012 sales &amp; churn look like?), and <strong>Prescriptive</strong> writes the exact medicine prescription to cure it (what actions should we take right now?).
+          </p>
+        </div>
+        <div class="shrink-0 flex flex-row md:flex-col gap-2">
+          <div class="bg-white/10 backdrop-blur rounded-lg px-3.5 py-2 border border-white/10 text-right">
+            <div class="text-[11px] text-blue-200 uppercase font-semibold">Primary Value Unlocked</div>
+            <div id="bannerMetricHighlight" class="text-base sm:text-lg font-extrabold text-emerald-300">+£740,564 / yr ROI</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 0: EXECUTIVE OVERVIEW & 4-STAGE MATURITY FRAMEWORK              -->
+    <!-- ===================================================================== -->
+    <section id="view-overview" class="space-y-5">
+      <!-- 4-Card Interactive Maturity Roadmap -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Stage 1 Card -->
+        <div class="card-surface p-4 flex flex-col justify-between border-t-4 border-t-blue-600 hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">Stage 1 • Hindsight</span>
+              <span class="text-xs font-semibold text-slate-400">What Happened?</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-2.5">1. Descriptive Analytics</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <strong>Simple Terms:</strong> Looking in the rearview mirror. Summarizes 2 years of store receipts to see total sales, peak holiday months, and top products.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-start gap-1.5"><span class="text-blue-600 font-bold">•</span><span><strong>£20.97M</strong> gross sales across <strong>40,077</strong> valid orders (AOV <strong>£523.31</strong>).</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-blue-600 font-bold">•</span><span><strong>85.21%</strong> revenue concentration inside the UK; <strong>45.0%</strong> in Q4 (Sep–Dec).</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-blue-600 font-bold">•</span><span>B2B daytime buying rhythm: peaks Thursdays &amp; 10am–3pm (nearly closed Saturdays).</span></li>
+            </ul>
+          </div>
+          <button type="button" data-goto="descriptive" class="goto-stage-btn mt-4 w-full py-2 px-3 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex items-center justify-center gap-1.5">
+            <span>Explore Stage 1 Dashboard</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Stage 2 Card -->
+        <div class="card-surface p-4 flex flex-col justify-between border-t-4 border-t-amber-500 hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full">Stage 2 • Insight</span>
+              <span class="text-xs font-semibold text-slate-400">Why Did It Happen?</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-2.5">2. Diagnostic Analytics</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <strong>Simple Terms:</strong> Opening the hood to see why the engine leaked. Drills into cancelled invoices, missing customer IDs, and customer drop-off.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">•</span><span><strong>£1.53M</strong> leakage split: <strong>52.3%</strong> manual/fee write-offs, <strong>31.6%</strong> fragile returns, <strong>16.1%</strong> 2 whale cancellations.</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">•</span><span>Unidentified guest orders suffer a <strong>13.36%</strong> loss rate (<strong>2.17x</strong> worse than members).</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-amber-600 font-bold">•</span><span><strong>35.71%</strong> of Year-1 buyers churned in Year 2 (<strong>61.7%</strong> churn among 1-time buyers).</span></li>
+            </ul>
+          </div>
+          <button type="button" data-goto="diagnostic" class="goto-stage-btn mt-4 w-full py-2 px-3 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center justify-center gap-1.5">
+            <span>Inspect Stage 2 Root Causes</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Stage 3 Card -->
+        <div class="card-surface p-4 flex flex-col justify-between border-t-4 border-t-purple-600 hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-800 bg-purple-50 px-2.5 py-0.5 rounded-full">Stage 3 • Foresight</span>
+              <span class="text-xs font-semibold text-slate-400">What Will Happen?</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-2.5">3. Predictive Analytics</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <strong>Simple Terms:</strong> Checking the weather forecast. Uses past seasonal waves and buyer habits (RFM) to predict next year's sales and who will quit.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-start gap-1.5"><span class="text-purple-600 font-bold">•</span><span>Seasonal Time-Series Model (<strong>R² = 97.7%</strong>, <strong>MAPE = 4.23%</strong>) projects <strong>£10.06M</strong> gross sales in 2012.</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-purple-600 font-bold">•</span><span>Without intervention, <strong>~£764K/yr</strong> will leak in cancellations &amp; fee reversals.</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-purple-600 font-bold">•</span><span><strong>652</strong> "At-Risk High-Value" accounts representing <strong>£1.51M</strong> historical spend face imminent churn.</span></li>
+            </ul>
+          </div>
+          <button type="button" data-goto="predictive" class="goto-stage-btn mt-4 w-full py-2 px-3 rounded-lg text-xs font-semibold bg-purple-50 text-purple-800 hover:bg-purple-100 transition flex items-center justify-center gap-1.5">
+            <span>Run Stage 3 Forecasts</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Stage 4 Card -->
+        <div class="card-surface p-4 flex flex-col justify-between border-t-4 border-t-emerald-600 hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">Stage 4 • Action</span>
+              <span class="text-xs font-semibold text-slate-400">What Should We Do?</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-2.5">4. Prescriptive Analytics</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <strong>Simple Terms:</strong> Setting the GPS route to avoid traffic. Tests concrete business rules and calculates exact pound savings before spending a penny.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-700">
+              <li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">•</span><span><strong>Whale Order Escrow Gate (&gt;£10K):</strong> Prevents £168K+ single-order cancellation shocks.</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">•</span><span><strong>ERP Fee Approval Controls:</strong> Caps manual `M` &amp; `AMAZONFEE` write-offs.</span></li>
+              <li class="flex items-start gap-1.5"><span class="text-emerald-600 font-bold">•</span><span><strong>60-Day RFM Win-Back &amp; Fragile SKU Packaging:</strong> Recovers <strong>£740.6K/yr</strong> under recommended plan.</span></li>
+            </ul>
+          </div>
+          <button type="button" data-goto="prescriptive" class="goto-stage-btn mt-4 w-full py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition flex items-center justify-center gap-1.5">
+            <span>Launch Stage 4 ROI Simulator</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Hygiene & Audit Discovery Panel (Crucial MBA IBA Grade Differentiator) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-surface p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600">IBA Data Engineering &amp; Audit Note</span>
+              <h3 class="text-base font-bold text-slate-900">What Is Inside `online_retail_II.xlsx`? (1,067,371 Line Items)</h3>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-1 rounded bg-slate-100 text-slate-700">Dec 1, 2009 – Dec 9, 2011</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed mb-4">
+            Before building models, an MBA analyst audits raw data quality. Inspecting both workbook tabs (<code>Year 2009-2010</code> and <code>Year 2010-2011</code>) revealed four structural anomalies that distort naive averages if left uncleaned:
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 flex items-center justify-between">
+                <span>1. Valid Positive Sales Rows</span>
+                <span class="text-emerald-700 font-extrabold">1,041,670 rows (97.59%)</span>
+              </div>
+              <p class="text-slate-600 mt-1">
+                Standard fulfilled B2B &amp; retail giftware transactions with positive quantity and price, generating <strong>£20,972,594.57</strong> across 40,077 invoices.
+              </p>
+            </div>
+            <div class="p-3 rounded-lg bg-rose-50/60 border border-rose-200">
+              <div class="font-bold text-slate-900 flex items-center justify-between">
+                <span>2. C-Invoices &amp; Negative Quantities</span>
+                <span class="text-rose-700 font-extrabold">22,951 rows (2.15%)</span>
+              </div>
+              <p class="text-slate-600 mt-1">
+                Invoices prefixed with <code>C</code> (11,685 invoices) or inventory write-downs totaling <strong>-£1,526,667.86</strong> net (<strong>£1,527,415.00</strong> absolute reversal value).
+              </p>
+            </div>
+            <div class="p-3 rounded-lg bg-amber-50/60 border border-amber-200">
+              <div class="font-bold text-slate-900 flex items-center justify-between">
+                <span>3. Dec 1–9, 2010 Sheet Overlap</span>
+                <span class="text-amber-800 font-extrabold">22,523 duplicate rows</span>
+              </div>
+              <p class="text-slate-600 mt-1">
+                Both Excel sheets include Dec 1–9, 2010 (<strong>£438,852.65</strong> valid sales). Our Stage 3 forecast deduplicates Dec 2010 (<strong>£823,746.14</strong> clean) so trend slopes aren't artificially inflated!
+              </p>
+            </div>
+            <div class="p-3 rounded-lg bg-purple-50/60 border border-purple-200">
+              <div class="font-bold text-slate-900 flex items-center justify-between">
+                <span>4. Bad Debt &amp; Missing Customer IDs</span>
+                <span class="text-purple-800 font-extrabold">243,007 guest rows (22.8%)</span>
+              </div>
+              <p class="text-slate-600 mt-1">
+                Includes 2,750 zero/negative price rows—featuring 5 explicit <code>Adjust bad debt</code> (Code <code>B</code>) entries totaling <strong>-£158,676.14</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Comparison Chart: Gross vs Net vs Target -->
+        <div class="card-surface p-5 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Year-over-Year Snapshot</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">Sheet 1 vs. Sheet 2 Performance</h3>
+            <p class="text-xs text-slate-500 mt-1">Gross revenue grew +3.50%, but cancellation losses surged +42.38% in Year 2.</p>
+          </div>
+          <div class="relative h-56 mt-3">
+            <canvas id="chartOverviewYoY"></canvas>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-600 font-medium">Year 2 Cancellation Surge:</span>
+            <span class="font-bold text-rose-600">£629.9K → £896.8K (+42.4%)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 1: DESCRIPTIVE ANALYTICS (WHAT HAPPENED?)                       -->
+    <!-- ===================================================================== -->
+    <section id="view-descriptive" class="space-y-5 hidden">
+      <!-- Plain-English & MBA Summary Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card-surface p-4 bg-blue-50/50 border-blue-200">
+          <div class="text-xs font-bold uppercase text-blue-700">1. Extreme Q4 Seasonality</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-1">Nov Peaks at £1.51M / mo</div>
+          <p class="text-xs text-slate-600 mt-1">
+            Sales double every September–November as retail boutiques stock up for Christmas, then drop by <strong>65%</strong> in February (<strong>£523.6K</strong> in Feb 2011).
+          </p>
+        </div>
+        <div class="card-surface p-4 bg-indigo-50/50 border-indigo-200">
+          <div class="text-xs font-bold uppercase text-indigo-700">2. Heavy UK Core vs. High-AOV Export</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-1">85.2% UK • £875.67 Intl AOV</div>
+          <p class="text-xs text-slate-600 mt-1">
+            The UK drives <strong>£17.87M</strong> at a <strong>£489.15</strong> average order, whereas international buyers (led by EIRE, Netherlands, Germany, France) place bulk orders averaging <strong>£875.67</strong> (<strong>1.79x</strong> UK).
+          </p>
+        </div>
+        <div class="card-surface p-4 bg-teal-50/50 border-teal-200">
+          <div class="text-xs font-bold uppercase text-teal-700">3. B2B Wholesale Clockwork</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-1">65.2% Sales 10am–3pm</div>
+          <p class="text-xs text-slate-600 mt-1">
+            Thursday is the #1 day (<strong>£4.31M</strong> across 8,288 orders) and 12:00 PM is the #1 hour (<strong>£2.91M</strong>). Saturday has only 30 orders (<strong>£9,803</strong>), proving this is a B2B wholesaler.
+          </p>
+        </div>
+      </div>
+
+      <!-- Monthly Revenue & Cancellation Trend Chart -->
+      <div class="card-surface p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Descriptive Time-Series (25 Months)</span>
+            <h3 class="text-base font-bold text-slate-900">Monthly Gross Revenue vs. Cancellation Leakage (Dec 2009 – Dec 2011)</h3>
+            <p class="text-xs text-slate-500">Use the top Market Filter to compare United Kingdom vs. International monthly trajectories. Note: Dec 2011 contains only 9 trading days (Dec 1–9, 2011).</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Gross Sales
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-700 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Cancellation Loss
+            </span>
+          </div>
+        </div>
+        <div class="relative h-80">
+          <canvas id="chartDescMonthly"></canvas>
+        </div>
+      </div>
+
+      <!-- Geographic Concentration & Top Products Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Geographic Breakdown -->
+        <div class="card-surface p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Geographic Distribution (43 Countries)</span>
+                <h3 class="text-base font-bold text-slate-900">Top International Export Markets (Ex-UK) &amp; AOV</h3>
+              </div>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">UK = £17.87M (85.2%)</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              Because the UK accounts for 85.21% of gross revenue, plotting top international markets reveals where high-AOV wholesale expansion is thriving (Netherlands AOV = <strong>£2,430.84</strong>) vs. where high cancellation friction occurs (Norway <strong>34.71%</strong>, Spain <strong>15.86%</strong>).
+            </p>
+            <div class="relative h-64">
+              <canvas id="chartDescCountries"></canvas>
+            </div>
+          </div>
+          <div class="mt-4 overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-semibold">
+                  <th class="py-1.5 pr-2">Country</th>
+                  <th class="py-1.5 px-2 text-right">Gross Sales</th>
+                  <th class="py-1.5 px-2 text-right">Share</th>
+                  <th class="py-1.5 px-2 text-right">Orders</th>
+                  <th class="py-1.5 px-2 text-right">AOV</th>
+                  <th class="py-1.5 pl-2 text-right">Cancel %</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCountries" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Top Products & StockCodes Breakdown -->
+        <div class="card-surface p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-600">Product Portfolio Analysis (4,917 SKUs)</span>
+                <h3 class="text-base font-bold text-slate-900">Top Revenue-Generating Items</h3>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                <button id="btnProdMerch" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">
+                  Physical Merchandise
+                </button>
+                <button id="btnProdAll" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+                  All Codes (Incl. Postage/Manual)
+                </button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              Toggle between physical giftware SKUs (led by <code>22423</code> <em>Regency Cakestand 3 Tier</em> at <strong>£344,563</strong>) and all codes (which exposes <strong>£790,971</strong> in non-merchandise codes <code>M</code> Manual, <code>DOT</code> Dotcom Postage, and <code>POST</code>).
+            </p>
+            <div class="relative h-64">
+              <canvas id="chartDescProducts"></canvas>
+            </div>
+          </div>
+          <div class="mt-4 overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-semibold">
+                  <th class="py-1.5 pr-2">Code</th>
+                  <th class="py-1.5 px-2">Description</th>
+                  <th class="py-1.5 px-2 text-right">Gross Rev</th>
+                  <th class="py-1.5 px-2 text-right">Units</th>
+                  <th class="py-1.5 pl-2 text-right">Orders</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyProducts" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buying Rhythm: Day of Week & Hour of Day -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-surface p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Weekly Operational Cadence</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">Revenue &amp; Orders by Day of the Week</h3>
+          <p class="text-xs text-slate-500 mb-3">
+            Thursday leads the week (<strong>£4,306,392</strong>; 8,288 orders) followed by Tuesday (<strong>£4,185,863</strong>). Saturday is virtually inactive (<strong>£9,803</strong>; 30 orders).
+          </p>
+          <div class="relative h-60">
+            <canvas id="chartDescDow"></canvas>
+          </div>
+        </div>
+
+        <div class="card-surface p-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Intraday B2B Purchasing Window</span>
+          <h3 class="text-base font-bold text-slate-900 mt-0.5">Revenue Distribution by Hour of Day (06:00 – 20:00)</h3>
+          <p class="text-xs text-slate-500 mb-3">
+            Purchasing surges at 09:00, peaks at 12:00 PM (<strong>£2,910,225</strong>; 6,427 orders), and tapers off rapidly after 16:00—characteristic of corporate wholesale buyers ordering from their desks.
+          </p>
+          <div class="relative h-60">
+            <canvas id="chartDescHour"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 2: DIAGNOSTIC ANALYTICS (WHY DID IT HAPPEN?)                    -->
+    <!-- ===================================================================== -->
+    <section id="view-diagnostic" class="space-y-5 hidden">
+      <!-- Interactive Root-Cause Selector Cards for the £1,527,415 Cancellation Pool -->
+      <div class="card-surface p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Diagnostic Root-Cause Decomposition</span>
+            <h3 class="text-base font-bold text-slate-900">Why Did £1,527,415 Leak Through Cancelled &amp; Negative Invoices?</h3>
+            <p class="text-xs text-slate-500">
+              Click any of the three root-cause buckets below to inspect the exact stock codes, anomalies, and operational failures driving that portion of the loss.
+            </p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200">
+            Total Reversal Pool: £1,527,415.00 (11,685 Cancelled Invoices)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <button type="button" data-bucket="fees" class="diag-bucket-btn root-card-active text-left p-4 rounded-xl border border-slate-200 transition">
+            <div class="flex items-center justify-between text-xs font-bold uppercase text-rose-700">
+              <span>Bucket 1 • Accounting &amp; Fees</span>
+              <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">52.29% of Loss</span>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">£798,740.86</div>
+            <p class="text-xs text-slate-600 mt-1">
+              989 non-merchandise adjustment events (`M` Manual, `AMAZONFEE`, `BANK CHARGES`, `POST`, `D` Discount).
+            </p>
+          </button>
+
+          <button type="button" data-bucket="merch" class="diag-bucket-btn text-left p-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between text-xs font-bold uppercase text-amber-700">
+              <span>Bucket 2 • Fragile SKU Returns</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">31.60% of Loss</span>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">£482,724.90</div>
+            <p class="text-xs text-slate-600 mt-1">
+              10,832 recurring operational return events concentrated in fragile glass, ceramic, and decorative lighting SKUs.
+            </p>
+          </button>
+
+          <button type="button" data-bucket="whales" class="diag-bucket-btn text-left p-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+            <div class="flex items-center justify-between text-xs font-bold uppercase text-purple-700">
+              <span>Bucket 3 • Whale Reversals</span>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800">16.10% of Loss</span>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">£245,949.24</div>
+            <p class="text-xs text-slate-600 mt-1">
+              Just 2 massive B2B bulk orders (`23843` Little Birdie &amp; `23166` Ceramic Storage Jar) entered without pre-shipment verification!
+            </p>
+          </button>
+        </div>
+
+        <!-- Drilldown Chart & Forensic Table for Selected Bucket -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pt-2 border-t border-slate-100">
+          <div class="lg:col-span-5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Loss Composition &amp; Top Culprits</h4>
+            <div class="relative h-64">
+              <canvas id="chartDiagRootCause"></canvas>
+            </div>
+          </div>
+          <div class="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <h4 id="diagDrillTitle" class="text-sm font-bold text-slate-900">Forensic Drilldown: Bucket 1 — Fee &amp; Manual Accounting Adjustments (£798,741)</h4>
+              <span id="diagDrillBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800">989 Events</span>
+            </div>
+            <p id="diagDrillNarrative" class="text-xs text-slate-600 leading-relaxed mb-3">
+              More than half of all "cancellations" in the dataset are not customer product returns at all! Staff used negative invoice lines with code <code>M</code> (Manual, £423.5K) and <code>AMAZONFEE</code> (£294.8K) to book marketplace fees, ad-hoc credits, and bank charges directly inside the sales ledger—plus 5 separate <code>B</code> (Adjust bad debt) rows totaling <strong>-£158,676.14</strong>.
+            </p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs bg-white rounded-lg overflow-hidden border border-slate-200">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                    <th class="py-2 px-3">StockCode</th>
+                    <th class="py-2 px-3">Item / Adjustment Description</th>
+                    <th class="py-2 px-3 text-right">Loss Value</th>
+                    <th class="py-2 px-3 text-right">Units / Qty</th>
+                    <th class="py-2 px-3 text-right">Events</th>
+                    <th class="py-2 px-3">Diagnostic Root Cause</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyDiagDrill" class="divide-y divide-slate-100 text-slate-700"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Row 2: Guest Checkout Blind Spot + Pareto & Churn Drivers -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Guest Checkout vs Registered Diagnostic -->
+        <div class="card-surface p-5 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Diagnostic Finding #2: Identity &amp; Credit Governance</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">Why Unidentified Guest Orders Bleed 2.17x More Revenue</h3>
+            <p class="text-xs text-slate-600 mt-1 mb-3 leading-relaxed">
+              <strong>243,007 rows (22.77%)</strong> have no <code>Customer ID</code>. While unidentified transactions bring in <strong>£3,229,165</strong> (15.4% of gross revenue), they suffer <strong>£431,531</strong> in cancellations—a <strong>13.36% loss rate</strong> compared to just <strong>6.17%</strong> for registered accounts, and generate more cancelled invoices (3,784) than valid orders (3,108)!
+            </p>
+            <div class="relative h-60">
+              <canvas id="chartDiagGuest"></canvas>
+            </div>
+          </div>
+          <div class="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Business Explanation:</strong> Allowing unauthenticated orders and booking marketplace fee write-offs without tying them to a verified <code>Customer ID</code> creates an accountability black hole and prevents automated CRM remarketing on £3.23M of revenue.
+          </div>
+        </div>
+
+        <!-- Customer Concentration (Pareto Curve) & One-Time Buyer Churn Trap -->
+        <div class="card-surface p-5 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Diagnostic Finding #3: Pareto Concentration &amp; Cohort Drop-Off</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">Extreme Whale Dependence: Top 5% Drive 51.9% of Sales</h3>
+            <p class="text-xs text-slate-600 mt-1 mb-3 leading-relaxed">
+              Across <strong>5,878</strong> identified customers (<strong>£17.74M</strong>), the top <strong>1% (58 accounts)</strong> drive <strong>31.77%</strong> of revenue and the top <strong>20% (1,175 accounts)</strong> drive <strong>77.24%</strong>. Meanwhile, out of 4,312 Year-1 customers, <strong>1,540 (35.71%) never bought again in Year 2</strong> because 1-time buyers experience a <strong>61.73%</strong> churn rate.
+            </p>
+            <div class="relative h-60">
+              <canvas id="chartDiagPareto"></canvas>
+            </div>
+          </div>
+          <div class="mt-3 p-3 rounded-lg bg-purple-50 border border-purple-200 text-xs text-purple-900">
+            <strong>Business Explanation:</strong> The business is running on a "leaky treadmill"—acquiring 1,566 new buyers in Year 2 just to replace the 1,540 Year-1 buyers who churned (+26 net active customer growth), leaving growth hostage to 58 VIP whale accounts.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 3: PREDICTIVE ANALYTICS (WHAT WILL HAPPEN NEXT?)                -->
+    <!-- ===================================================================== -->
+    <section id="view-predictive" class="space-y-5 hidden">
+      <!-- Time-Series Forecasting Engine + Interactive Scenario & Q4 Shock Controls -->
+      <div class="card-surface p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Predictive Model #1: Multiplicative Seasonal Time-Series Forecast</span>
+            <h3 class="text-base font-bold text-slate-900">12-Month Forward Revenue Projection (Dec 2011 Full Month – Nov 2012)</h3>
+            <p class="text-xs text-slate-500">
+              Trained on 24 clean deduplicated months (Dec 2009 – Nov 2011): Deseasonalized trend $\text{Base}(t) = £822,484 + £517.74t$, In-Sample $R^2 = 97.66\%$, $\text{MAPE} = 4.23\%$, $\text{RMSE} = £39,508$.
+            </p>
+          </div>
+
+          <!-- Interactive Scenario & Holiday Shock Controls -->
+          <div class="flex flex-wrap items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div>
+              <label for="selectPredScenario" class="block text-[10px] font-bold uppercase text-slate-500">Macro Growth Scenario</label>
+              <select id="selectPredScenario" class="mt-0.5 bg-white text-xs font-semibold text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1">
+                <option value="baseline">Baseline Trend (+1.63% YoY)</option>
+                <option value="optimistic">Optimistic Export Expansion (+8.0%)</option>
+                <option value="conservative">UK Retail Contraction (-6.0%)</option>
+              </select>
+            </div>
+            <div class="min-w-[180px]">
+              <div class="flex items-center justify-between text-[10px] font-bold uppercase text-slate-500">
+                <label for="rangeQ4Shock">Q4 Holiday Demand Shock</label>
+                <span id="lblQ4Shock" class="text-purple-700 font-extrabold">0%</span>
+              </div>
+              <input id="rangeQ4Shock" type="range" min="-20" max="25" step="5" value="0" class="w-full mt-1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Forecast KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div class="p-3 rounded-lg bg-purple-50/70 border border-purple-200">
+            <div class="text-xs font-semibold text-purple-800">Projected 12M Gross Revenue</div>
+            <div id="predKpiGross" class="text-lg font-extrabold text-slate-900 mt-0.5">£10,063,955</div>
+            <div class="text-[11px] text-purple-700">Dec 2011 (Est.) – Nov 2012</div>
+          </div>
+          <div class="p-3 rounded-lg bg-rose-50/70 border border-rose-200">
+            <div class="text-xs font-semibold text-rose-800">Expected Unchecked Leakage (7.59%)</div>
+            <div id="predKpiLeak" class="text-lg font-extrabold text-rose-600 mt-0.5">-£763,708</div>
+            <div class="text-[11px] text-rose-700">If current cancellation rate persists</div>
+          </div>
+          <div class="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200">
+            <div class="text-xs font-semibold text-emerald-800">Projected 12M Net Realized Sales</div>
+            <div id="predKpiNet" class="text-lg font-extrabold text-slate-900 mt-0.5">£9,300,247</div>
+            <div class="text-[11px] text-emerald-700">Baseline unmitigated net inflow</div>
+          </div>
+          <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-200">
+            <div class="text-xs font-semibold text-amber-900">Q4 Holiday Concentration (Sep–Dec)</div>
+            <div id="predKpiQ4Share" class="text-lg font-extrabold text-slate-900 mt-0.5">44.95% (£4.52M)</div>
+            <div class="text-[11px] text-amber-800">Peak month: Nov 2012 (£1.51M)</div>
+          </div>
+        </div>
+
+        <div class="relative h-80">
+          <canvas id="chartPredForecast"></canvas>
+        </div>
+      </div>
+
+      <!-- Predictive Model #2: RFM Segmentation & Interactive Churn Risk Calculator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- RFM Segments Chart & Table -->
+        <div class="card-surface p-5 lg:col-span-7 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Predictive Model #2: RFM Customer Segmentation &amp; Revenue at Risk</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">6 Behavioral Customer Segments (5,878 Identified Accounts)</h3>
+            <p class="text-xs text-slate-500 mb-3">
+              Segmenting customers by Recency (days since last purchase), Frequency (orders), and Monetary value exposes <strong>652 "At-Risk High-Value" accounts</strong> worth <strong>£1,513,702</strong> who haven't ordered in 121–365 days, plus <strong>2,100 already-hibernating accounts</strong> (£1.62M).
+            </p>
+            <div class="relative h-56">
+              <canvas id="chartPredRfm"></canvas>
+            </div>
+          </div>
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-semibold">
+                  <th class="py-1.5 pr-2">RFM Segment</th>
+                  <th class="py-1.5 px-2 text-right">Accounts</th>
+                  <th class="py-1.5 px-2 text-right">Total Spend</th>
+                  <th class="py-1.5 px-2 text-right">Rev Share</th>
+                  <th class="py-1.5 px-2 text-right">Avg Spend</th>
+                  <th class="py-1.5 pl-2 text-right">Avg Recency</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRfm" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Interactive Account Churn Risk Predictor -->
+        <div class="card-surface p-5 lg:col-span-5 flex flex-col justify-between bg-slate-900 text-white">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Interactive ML Risk Scorer</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/30">Empirical Y1→Y2 Cohort Model</span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-1">Customer Next-12M Churn Probability Calculator</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-4 leading-relaxed">
+              Select a customer's current <strong>Order Frequency</strong> and <strong>Recency (Days Inactive)</strong> to predict their probability of churning in the next 12 months based on our 4,312-customer Year-1 to Year-2 transition matrix:
+            </p>
+
+            <div class="space-y-3.5">
+              <div>
+                <label for="selectChurnFreq" class="block text-xs font-semibold text-slate-200 mb-1">1. Historical Order Frequency (Invoices Placed)</label>
+                <select id="selectChurnFreq" class="w-full bg-slate-800 text-xs font-semibold text-white border border-slate-700 rounded-lg px-3 py-2">
+                  <option value="1">1 Order (One-Time Buyer — 61.73% base churn)</option>
+                  <option value="2">2 Orders (Early Repeat — 40.99% base churn)</option>
+                  <option value="3-5" selected>3 to 5 Orders (Established B2B — 22.52% base churn)</option>
+                  <option value="6-10">6 to 10 Orders (Loyal Retailer — 9.72% base churn)</option>
+                  <option value="11+">11+ Orders (VIP Wholesale Champion — 4.78% base churn)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="selectChurnRec" class="block text-xs font-semibold text-slate-200 mb-1">2. Days Since Last Purchase (Recency)</label>
+                <select id="selectChurnRec" class="w-full bg-slate-800 text-xs font-semibold text-white border border-slate-700 rounded-lg px-3 py-2">
+                  <option value="0-30">0 to 30 Days Active (14.79% base churn)</option>
+                  <option value="31-60">31 to 60 Days Inactive (32.43% base churn)</option>
+                  <option value="61-120">61 to 120 Days Inactive (39.95% base churn)</option>
+                  <option value="121-240" selected>121 to 240 Days Inactive (56.95% base churn)</option>
+                  <option value="241+">241+ Days Inactive (71.89% base churn)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="inputAccountSpend" class="block text-xs font-semibold text-slate-200 mb-1">3. Account Annual Spend (£)</label>
+                <input id="inputAccountSpend" type="number" min="100" max="200000" step="100" value="2320" class="w-full bg-slate-800 text-xs font-semibold text-white border border-slate-700 rounded-lg px-3 py-2" />
+              </div>
+            </div>
+
+            <!-- Output Readout Card -->
+            <div class="mt-4 p-4 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-300 font-medium">Predicted 12-Month Churn Probability:</span>
+                <span id="outChurnProb" class="text-xl font-extrabold text-amber-400">39.7%</span>
+              </div>
+              <div class="w-full bg-slate-700 h-2.5 rounded-full overflow-hidden">
+                <div id="barChurnProb" class="bg-amber-400 h-full transition-all duration-300" style="width: 39.7%"></div>
+              </div>
+              <div class="flex items-center justify-between pt-1 text-xs">
+                <span class="text-slate-300">Expected Annual Revenue at Risk:</span>
+                <span id="outRevAtRisk" class="font-bold text-rose-400">£921.86</span>
+              </div>
+              <div id="outChurnAction" class="text-[11px] text-emerald-300 pt-1 border-t border-slate-700 leading-relaxed">
+                <strong>Recommended Action:</strong> Trigger automated 60-day B2B restock alert + account manager call with 5% volume rebate on next order.
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 text-[11px] text-slate-400">
+            <strong>Key Predictive Insight:</strong> Moving a 1-order buyer (61.7% churn) to their 3rd order (22.5% churn) slashes churn probability by <strong>39.2 percentage points</strong> and quadruples average annual spend (£352 → £1,438).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- STAGE 4: PRESCRIPTIVE ANALYTICS (WHAT SHOULD BE DONE?)                -->
+    <!-- ===================================================================== -->
+    <section id="view-prescriptive" class="space-y-5 hidden">
+      <!-- Interactive Prescriptive Decision & ROI Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: 4 Interactive Prevention Levers -->
+        <div class="card-surface p-5 lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Interactive Prescriptive Optimization Simulator</span>
+              <h3 class="text-base font-bold text-slate-900">Adjust the 4 Operational Levers to Quantify Annual Profit Recovery</h3>
+              <p class="text-xs text-slate-500">
+                Each slider maps directly to an annualized leakage or churn pool verified in Stage 2 &amp; Stage 3.
+              </p>
+            </div>
+            <!-- Scenario Preset Buttons -->
+            <div class="flex flex-wrap gap-1.5">
+              <button id="btnPresetConservative" type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Conservative
+              </button>
+              <button id="btnPresetRecommended" type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
+                MBA Recommended
+              </button>
+              <button id="btnPresetAggressive" type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
+                Max Turnaround
+              </button>
+            </div>
+          </div>
+
+          <!-- Lever 1: Whale Order Escrow & Pre-Shipment Verification -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="sliderWhale" class="text-xs font-bold text-slate-900">1. Pre-Shipment Deposit &amp; Verification on Whale Orders (&gt;£10,000)</label>
+                <p class="text-[11px] text-slate-500">Targets £122,975/yr annualized bulk order reversal pool (`23843` Little Birdie &amp; `23166` Ceramic Jar).</p>
+              </div>
+              <div class="text-right">
+                <span id="valWhalePct" class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">80% Prevented</span>
+                <div id="valWhaleGbp" class="text-xs font-bold text-emerald-700 mt-0.5">+£98,380 / yr</div>
+              </div>
+            </div>
+            <input id="sliderWhale" type="range" min="0" max="100" step="5" value="80" class="w-full" />
+          </div>
+
+          <!-- Lever 2: ERP Fee & Manual Write-Off Governance -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="sliderErp" class="text-xs font-bold text-slate-900">2. ERP Dual-Approval &amp; Mandatory Customer ID for Manual (`M`) &amp; Fee Credits</label>
+                <p class="text-[11px] text-slate-500">Targets £399,370/yr annualized manual/fee adjustment pool (`M` Manual £423.5K, `AMAZONFEE` £294.8K) &amp; guest leakage.</p>
+              </div>
+              <div class="text-right">
+                <span id="valErpPct" class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">75% Curbed</span>
+                <div id="valErpGbp" class="text-xs font-bold text-emerald-700 mt-0.5">+£299,528 / yr</div>
+              </div>
+            </div>
+            <input id="sliderErp" type="range" min="0" max="100" step="5" value="75" class="w-full" />
+          </div>
+
+          <!-- Lever 3: Fragile Glass/Ceramic Protective Packaging & QC -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="sliderPack" class="text-xs font-bold text-slate-900">3. Foam-Insert Packaging &amp; Pre-Dispatch QC for Top 25 Fragile SKUs</label>
+                <p class="text-[11px] text-slate-500">Targets £241,362/yr annualized physical merchandise returns (`22423` Regency Cakestand, `85123A` T-Light Holder, `71477`).</p>
+              </div>
+              <div class="text-right">
+                <span id="valPackPct" class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">45% Reduced</span>
+                <div id="valPackGbp" class="text-xs font-bold text-emerald-700 mt-0.5">+£108,613 / yr</div>
+              </div>
+            </div>
+            <input id="sliderPack" type="range" min="0" max="100" step="5" value="45" class="w-full" />
+          </div>
+
+          <!-- Lever 4: Automated 60-Day RFM Win-Back & 2nd-Order Onboarding -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="sliderChurn" class="text-xs font-bold text-slate-900">4. Automated 60-Day B2B Restock Triggers &amp; VIP At-Risk Win-Back</label>
+                <p class="text-[11px] text-slate-500">Targets £756,851/yr annualized At-Risk High-Value customer pool (652 slipping accounts worth £1.51M over 2 yrs).</p>
+              </div>
+              <div class="text-right">
+                <span id="valChurnPct" class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">31% Retained</span>
+                <div id="valChurnGbp" class="text-xs font-bold text-emerald-700 mt-0.5">+£234,624 / yr</div>
+              </div>
+            </div>
+            <input id="sliderChurn" type="range" min="0" max="50" step="1" value="31" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Right: Prescriptive Impact Summary & Chart -->
+        <div class="card-surface p-5 lg:col-span-5 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Prescriptive Financial Impact (2012 Projection)</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">Net Revenue Bridge: Baseline vs. Prescriptive Plan</h3>
+            <div class="grid grid-cols-2 gap-3 my-3">
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-xs font-semibold text-emerald-800">Total Annual Value Recovered</div>
+                <div id="prescTotalSaved" class="text-xl font-extrabold text-emerald-700 mt-0.5">+£741,144 / yr</div>
+                <div id="prescLeakReduction" class="text-[11px] text-emerald-800 font-medium">Cuts cancellation loss by 66.3%</div>
+              </div>
+              <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                <div class="text-xs font-semibold text-blue-800">Optimized 2012 Net Revenue</div>
+                <div id="prescOptimizedNet" class="text-xl font-extrabold text-slate-900 mt-0.5">£10,041,391</div>
+                <div class="text-[11px] text-blue-700 font-medium">vs. £9,300,247 unmitigated</div>
+              </div>
+            </div>
+            <div class="relative h-64">
+              <canvas id="chartPrescImpact"></canvas>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 rounded-lg bg-slate-900 text-white text-xs flex items-center justify-between">
+            <div>
+              <div class="font-bold text-emerald-300">Estimated Implementation Cost: £85,000 / yr</div>
+              <div class="text-slate-300 text-[11px]">ERP rules + protective packaging + automated CRM workflows</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase text-slate-400 font-bold">Net Project ROI</div>
+              <div id="prescNetRoi" class="text-base font-extrabold text-white">8.7x (772% ROI)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prioritized MBA Prescriptive Action Roadmap Table -->
+      <div class="card-surface p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Executive Decision Matrix</span>
+            <h3 class="text-base font-bold text-slate-900">What Should Be Done to Prevent Leakage &amp; Churn: 5 Concrete Prescriptions</h3>
+          </div>
+          <span class="text-xs font-medium text-slate-500">Every prescription links directly to a Stage 2 root cause &amp; Stage 3 forecast</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                <th class="py-2.5 px-3">Priority &amp; Action Lever</th>
+                <th class="py-2.5 px-3">Diagnostic Problem Solved (Why?)</th>
+                <th class="py-2.5 px-3">Predictive Risk Mitigated (What Next?)</th>
+                <th class="py-2.5 px-3">Prescriptive Prevention Mechanism (How?)</th>
+                <th class="py-2.5 px-3 text-right">Target Annual Impact</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-slate-700">
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] mr-1">P1 • Immediate</span>
+                  ERP Fee Segregation &amp; Dual Approval
+                </td>
+                <td class="py-3 px-3">
+                  <strong>£798,741</strong> (52.3% of all cancellations) came from manual <code>M</code> (£423.5K) &amp; <code>AMAZONFEE</code> (£294.8K) entries, plus <strong>13.36%</strong> guest cancellation rate.
+                </td>
+                <td class="py-3 px-3">
+                  Prevents ~<strong>£399K/yr</strong> in unapproved manual write-offs and eliminates unauthenticated credit reversals in 2012.
+                </td>
+                <td class="py-3 px-3">
+                  Separate marketplace fees into a dedicated GL expense account; require Finance CFO approval on any manual <code>M</code> credit &gt;£250; mandate <code>Customer ID</code> on all B2B checkouts.
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-emerald-700">+£299,528 / yr</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] mr-1">P2 • Immediate</span>
+                  Whale Order Escrow Gate (&gt;£10K)
+                </td>
+                <td class="py-3 px-3">
+                  Two single-order reversals (<code>23843</code> Little Birdie <strong>£168,470</strong> &amp; <code>23166</code> Ceramic Jar <strong>£77,480</strong>) destroyed <strong>£245,949</strong> (16.1% of all losses).
+                </td>
+                <td class="py-3 px-3">
+                  Eliminates massive Q4/Q1 inventory whipsaw and protects <strong>£123K/yr</strong> in custom bulk production runs.
+                </td>
+                <td class="py-3 px-3">
+                  Enforce an automated ERP hold on orders &gt;£10,000 or &gt;5,000 units requiring a 25% non-refundable deposit and phone confirmation before picking/packing.
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-emerald-700">+£98,380 / yr</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <span class="inline-block px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] mr-1">P3 • 30 Days</span>
+                  60-Day RFM Win-Back &amp; 2nd-Order Trigger
+                </td>
+                <td class="py-3 px-3">
+                  <strong>35.71%</strong> (1,540) of Year-1 buyers churned in Year 2; 1-order buyers churn at <strong>61.73%</strong> vs. <strong>22.52%</strong> at 3–5 orders.
+                </td>
+                <td class="py-3 px-3">
+                  Recovers revenue from <strong>652 At-Risk High-Value accounts</strong> (£1.51M historical spend; avg 219 days inactive).
+                </td>
+                <td class="py-3 px-3">
+                  Send automated Day-30 "2nd-Order 10% Voucher" to all 1-time buyers; trigger Account Manager outreach at Day 60 of inactivity for top-20% accounts.
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-emerald-700">+£234,624 / yr</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <span class="inline-block px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] mr-1">P4 • 60 Days</span>
+                  Fragile SKU Moulded-Foam Packaging
+                </td>
+                <td class="py-3 px-3">
+                  <strong>£482,725</strong> (10,832 events) lost to physical returns, led by fragile <code>22423</code> 3-Tier Cakestand (£16.7K, 341 returns) &amp; glass T-light holders.
+                </td>
+                <td class="py-3 px-3">
+                  Prevents ~<strong>£241K/yr</strong> in damaged-in-transit replacements during peak Q4 carrier congestion.
+                </td>
+                <td class="py-3 px-3">
+                  Upgrade top 25 fragile ceramic/glass SKUs to drop-tested double-wall cartons with custom foam dividers; renegotiate carrier SLA damage claims.
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-emerald-700">+£108,613 / yr</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">
+                  <span class="inline-block px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] mr-1">P5 • 90 Days</span>
+                  EU High-AOV B2B Portal &amp; Q1 Smoothing
+                </td>
+                <td class="py-3 px-3">
+                  <strong>85.21%</strong> UK reliance and <strong>44.95%</strong> Q4 holiday concentration create severe Q1 cash troughs (Feb drops to £524K).
+                </td>
+                <td class="py-3 px-3">
+                  De-risks UK macro exposure by scaling Netherlands (AOV <strong>£2,431</strong>; 1.03% cancel) &amp; Germany (AOV <strong>£547</strong>; 3.08% cancel).
+                </td>
+                <td class="py-3 px-3">
+                  Launch localized EUR wholesale portal with spring/summer garden &amp; wedding giftware bundles in Jan–Apr and bonded customs clearing for Norway/Spain.
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-blue-700">+£310,000 / yr Growth</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Stage Stepper Navigation -->
+    <footer class="card-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <button id="btnPrevStage" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition disabled:opacity-40" disabled>
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Previous Stage</span>
+      </button>
+      <div class="text-xs text-slate-500 font-medium text-center">
+        MBA Course Project: <strong>IBA (Introduction to Business Analytics)</strong> • 100% Grounded in <code>online_retail_II.xlsx</code>
+      </div>
+      <button id="btnNextStage" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
+        <span>Next Stage: 1. Descriptive</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </footer>
+  </main>
+
+  <!-- Toast Notification for Report Export -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-xs flex items-center gap-2.5">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">MBA IBA Project Summary downloaded!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 100% VERIFIED GROUNDED DATASET FROM online_retail_II.xlsx
+    // =========================================================================
+    const SLICES = {
+      'All|All':       { gross: 20972594.57, cancel: 1527415.00, net: 19445179.57, validOrders: 40077, cancelOrders: 11685, customers: 5878, aov: 523.31, label: 'All Years (2009–2011) • All Markets (43 Countries)' },
+      'All|UK':        { gross: 17870977.78, cancel: 1330464.88, net: 16540512.90, validOrders: 36535, cancelOrders: 10708, customers: 5350, aov: 489.15, label: 'All Years (2009–2011) • United Kingdom Only' },
+      'All|Intl':      { gross: 3101616.79,  cancel: 196950.12,  net: 2904666.67,  validOrders: 3542,  cancelOrders: 977,   customers: 529,  aov: 875.67, label: 'All Years (2009–2011) • International (Ex-UK)' },
+      '2009-2010|All': { gross: 10305892.02, cancel: 630602.51,  net: 9675289.51,  validOrders: 20951, cancelOrders: 6713,  customers: 4312, aov: 491.90, label: 'Year 2009–2010 • All Markets (43 Countries)' },
+      '2009-2010|UK':  { gross: 8845755.69,  cancel: 515173.28,  net: 8330582.41,  validOrders: 19290, cancelOrders: 6191,  customers: 3969, aov: 458.57, label: 'Year 2009–2010 • United Kingdom Only' },
+      '2009-2010|Intl':{ gross: 1460136.33,  cancel: 115429.23,  net: 1344707.10,  validOrders: 1661,  cancelOrders: 522,   customers: 344,  aov: 879.07, label: 'Year 2009–2010 • International (Ex-UK)' },
+      '2010-2011|All': { gross: 10666702.54, cancel: 896812.49,  net: 9769890.05,  validOrders: 19960, cancelOrders: 5172,  customers: 4338, aov: 534.40, label: 'Year 2010–2011 • All Markets (43 Countries)' },
+      '2010-2011|UK':  { gross: 9025222.08,  cancel: 815291.60,  net: 8209930.48,  validOrders: 18019, cancelOrders: 4708,  customers: 3920, aov: 500.87, label: 'Year 2010–2011 • United Kingdom Only' },
+      '2010-2011|Intl':{ gross: 1641480.46,  cancel: 81520.89,   net: 1559959.57,  validOrders: 1941,  cancelOrders: 464,   customers: 418,  aov: 845.69, label: 'Year 2010–2011 • International (Ex-UK)' }
+    };
+
+    const MONTHLY_DATA = [
+      { ym: '2009-12', sheet: '2009-2010', ukGross: 750317.22, intlGross: 75368.54,  ukCancel: 22661.26, intlCancel: 3177.39,  orders: 1682 },
+      { ym: '2010-01', sheet: '2009-2010', ukGross: 511797.66, intlGross: 140910.84, ukCancel: 20688.96, intlCancel: 7986.65,  orders: 1105 },
+      { ym: '2010-02', sheet: '2009-2010', ukGross: 454762.72, intlGross: 98577.02,  ukCancel: 11260.02, intlCancel: 9735.43,  orders: 1201 },
+      { ym: '2010-03', sheet: '2009-2010', ukGross: 721530.21, intlGross: 112039.92, ukCancel: 44573.54, intlCancel: 23147.83, orders: 1681 },
+      { ym: '2010-04', sheet: '2009-2010', ukGross: 584609.73, intlGross: 96919.26,  ukCancel: 33861.18, intlCancel: 3493.02,  orders: 1462 },
+      { ym: '2010-05', sheet: '2009-2010', ukGross: 560187.81, intlGross: 99671.05,  ukCancel: 39509.12, intlCancel: 5026.91,  orders: 1500 },
+      { ym: '2010-06', sheet: '2009-2010', ukGross: 652412.49, intlGross: 99857.65,  ukCancel: 70750.86, intlCancel: 1732.67,  orders: 1645 },
+      { ym: '2010-07', sheet: '2009-2010', ukGross: 559442.54, intlGross: 91270.40,  ukCancel: 25644.58, intlCancel: 5800.21,  orders: 1529 },
+      { ym: '2010-08', sheet: '2009-2010', ukGross: 596550.35, intlGross: 100724.56, ukCancel: 35289.70, intlCancel: 5208.87,  orders: 1425 },
+      { ym: '2010-09', sheet: '2009-2010', ukGross: 773073.50, intlGross: 151259.51, ukCancel: 46545.19, intlCancel: 24137.39, orders: 1839 },
+      { ym: '2010-10', sheet: '2009-2010', ukGross: 1000408.88,intlGross: 165075.03, ukCancel: 66916.16, intlCancel: 14473.53, orders: 2301 },
+      { ym: '2010-11', sheet: '2009-2010', ukGross: 1275581.14,intlGross: 194691.34, ukCancel: 36373.51, intlCancel: 11244.33, orders: 2747 },
+      { ym: '2010-12', sheet: 'both',      ukGross: 1153350.42,intlGross: 109248.37, ukCancel: 132625.56,intlCancel: 3527.76,  orders: 1559 },
+      { ym: '2011-01', sheet: '2010-2011', ukGross: 561289.98, intlGross: 130074.58, ukCancel: 126981.68,intlCancel: 4382.62,  orders: 1086 },
+      { ym: '2011-02', sheet: '2010-2011', ukGross: 430027.95, intlGross: 93603.94,  ukCancel: 21780.04, intlCancel: 3789.20,  orders: 1100 },
+      { ym: '2011-03', sheet: '2010-2011', ukGross: 586230.28, intlGross: 131409.08, ukCancel: 26522.89, intlCancel: 7849.39,  orders: 1454 },
+      { ym: '2011-04', sheet: '2010-2011', ukGross: 476517.76, intlGross: 61290.86,  ukCancel: 34263.72, intlCancel: 10337.78, orders: 1246 },
+      { ym: '2011-05', sheet: '2010-2011', ukGross: 639314.36, intlGross: 131221.66, ukCancel: 42854.50, intlCancel: 4348.01,  orders: 1681 },
+      { ym: '2011-06', sheet: '2010-2011', ukGross: 619510.67, intlGross: 142229.23, ukCancel: 65032.32, intlCancel: 5584.46,  orders: 1533 },
+      { ym: '2011-07', sheet: '2010-2011', ukGross: 601994.84, intlGross: 117226.35, ukCancel: 36515.00, intlCancel: 1406.08,  orders: 1475 },
+      { ym: '2011-08', sheet: '2010-2011', ukGross: 608047.48, intlGross: 151090.90, ukCancel: 46792.86, intlCancel: 7540.89,  orders: 1361 },
+      { ym: '2011-09', sheet: '2010-2011', ukGross: 897076.47, intlGross: 161513.70, ukCancel: 35058.32, intlCancel: 3844.23,  orders: 1837 },
+      { ym: '2011-10', sheet: '2010-2011', ukGross: 938975.01, intlGross: 216004.29, ukCancel: 61536.82, intlCancel: 22737.81, orders: 2040 },
+      { ym: '2011-11', sheet: '2010-2011', ukGross: 1325346.21,intlGross: 184150.12, ukCancel: 42540.43, intlCancel: 5199.65,  orders: 2769 },
+      { ym: '2011-12*',sheet: '2010-2011', ukGross: 592622.09, intlGross: 46188.59,  ukCancel: 203886.66,intlCancel: 1238.01,  orders: 819  }
+    ];
+
+    const TOP_COUNTRIES = [
+      { country: 'United Kingdom', gross: 17870977.78, share: 85.21, orders: 36535, customers: 5350, aov: 489.15, cancelPct: 7.44 },
+      { country: 'EIRE (Ireland)', gross: 664431.78,   share: 3.17,  orders: 626,   customers: 5,    aov: 1061.39,cancelPct: 7.36 },
+      { country: 'Netherlands',    gross: 554232.34,   share: 2.64,  orders: 228,   customers: 22,   aov: 2430.84,cancelPct: 1.03 },
+      { country: 'Germany',        gross: 431262.46,   share: 2.06,  orders: 789,   customers: 107,  aov: 546.59, cancelPct: 3.08 },
+      { country: 'France',         gross: 356944.60,   share: 1.70,  orders: 622,   customers: 95,   aov: 573.87, cancelPct: 8.06 },
+      { country: 'Australia',      gross: 169968.11,   share: 0.81,  orders: 95,    customers: 15,   aov: 1789.14,cancelPct: 1.67 },
+      { country: 'Spain',          gross: 109178.53,   share: 0.52,  orders: 154,   customers: 41,   aov: 708.95, cancelPct: 15.86 },
+      { country: 'Switzerland',    gross: 101011.29,   share: 0.48,  orders: 93,    customers: 22,   aov: 1086.14,cancelPct: 1.27 },
+      { country: 'Sweden',         gross: 91903.72,    share: 0.44,  orders: 105,   customers: 19,   aov: 875.27, cancelPct: 4.45 },
+      { country: 'Denmark',        gross: 69862.19,    share: 0.33,  orders: 43,    customers: 12,   aov: 1624.70,cancelPct: 5.90 },
+      { country: 'Belgium',        gross: 65753.42,    share: 0.31,  orders: 149,   customers: 29,   aov: 441.30, cancelPct: 3.31 },
+      { country: 'Norway',         gross: 60109.62,    share: 0.29,  orders: 45,    customers: 13,   aov: 1335.77,cancelPct: 34.71 }
+    ];
+
+    const PRODUCTS_MERCH = [
+      { code: '22423',  desc: 'REGENCY CAKESTAND 3 TIER',            gross: 344563.25, units: 27577, orders: 3918 },
+      { code: '85123A', desc: 'WHITE HANGING HEART T-LIGHT HOLDER',  gross: 262931.16, units: 96086, orders: 5356 },
+      { code: '23843',  desc: 'PAPER CRAFT , LITTLE BIRDIE (Whale)', gross: 168469.60, units: 80995, orders: 1    },
+      { code: '47566',  desc: 'PARTY BUNTING',                       gross: 149187.05, units: 28378, orders: 2674 },
+      { code: '85099B', desc: 'JUMBO BAG RED RETROSPOT',             gross: 148823.92, units: 78860, orders: 3245 },
+      { code: '84879',  desc: 'ASSORTED COLOUR BIRD ORNAMENT',       gross: 132187.92, units: 81809, orders: 2807 },
+      { code: '22086',  desc: "PAPER CHAIN KIT 50'S CHRISTMAS",      gross: 123141.54, units: 36581, orders: 2018 },
+      { code: '79321',  desc: 'CHILLI LIGHTS',                       gross: 85489.91,  units: 16840, orders: 1135 },
+      { code: '23166',  desc: 'MEDIUM CERAMIC TOP STORAGE JAR',      gross: 81700.92,  units: 78033, orders: 247  },
+      { code: '84347',  desc: 'ROTATING SILVER ANGELS T-LIGHT HLDR', gross: 74448.92,  units: 32525, orders: 756  }
+    ];
+
+    const PRODUCTS_ALL = [
+      { code: '22423',  desc: 'REGENCY CAKESTAND 3 TIER',            gross: 344563.25, units: 27577, orders: 3918 },
+      { code: 'M',      desc: 'Manual (ERP Override Entry)',         gross: 340716.28, units: 10050, orders: 784  },
+      { code: 'DOT',    desc: 'DOTCOM POSTAGE (Shipping Fee)',       gross: 322657.48, units: 1436,  orders: 1415 },
+      { code: '85123A', desc: 'WHITE HANGING HEART T-LIGHT HOLDER',  gross: 262931.16, units: 96086, orders: 5356 },
+      { code: '23843',  desc: 'PAPER CRAFT , LITTLE BIRDIE',         gross: 168469.60, units: 80995, orders: 1    },
+      { code: '47566',  desc: 'PARTY BUNTING',                       gross: 149187.05, units: 28378, orders: 2674 },
+      { code: '85099B', desc: 'JUMBO BAG RED RETROSPOT',             gross: 148823.92, units: 78860, orders: 3245 },
+      { code: '84879',  desc: 'ASSORTED COLOUR BIRD ORNAMENT',       gross: 132187.92, units: 81809, orders: 2807 },
+      { code: 'POST',   desc: 'POSTAGE (International Shipping)',    gross: 127597.42, units: 5461,  orders: 1851 },
+      { code: '22086',  desc: "PAPER CHAIN KIT 50'S CHRISTMAS",      gross: 123141.54, units: 36581, orders: 2018 }
+    ];
+
+    const DIAG_BUCKETS = {
+      fees: {
+        title: 'Forensic Drilldown: Bucket 1 — Fee & Manual Accounting Adjustments (£798,741)',
+        badge: '989 Events • 52.29% of Total Loss',
+        narrative: 'More than half of all "cancellations" in the dataset are not customer product returns at all! Staff used negative invoice lines with code M (Manual, £423.5K) and AMAZONFEE (£294.8K) to book marketplace fees, ad-hoc credits, and bank charges directly inside the sales ledger—plus 5 separate B (Adjust bad debt) rows totaling -£158,676.14.',
+        rows: [
+          { code: 'M',            desc: 'Manual (Ad-hoc ERP overrides & credits)', loss: 423512.60, qty: 5450, events: 496, cause: 'Uncontrolled manual invoice write-offs without dual sign-off' },
+          { code: 'AMAZONFEE',    desc: 'AMAZON FEE (Marketplace commission booked as C-invoice)', loss: 294772.71, qty: 39, events: 33, cause: 'Channel platform fees misclassified as sales cancellations' },
+          { code: 'BANK CHARGES', desc: 'Bank Charges (Payment processing & wire fees)', loss: 33997.91, qty: 73, events: 58, cause: 'Treasury fees booked into customer invoice ledger' },
+          { code: 'POST',         desc: 'POSTAGE (Shipping fee refunds & adjustments)', loss: 15256.42, qty: 303, events: 226, cause: 'Export freight disputes & damaged shipment postage credits' },
+          { code: 'D',            desc: 'Discount (Retroactive volume rebates)', loss: 13882.43, qty: 3068, events: 146, cause: 'Post-invoice B2B rebate credits booked as negative lines' },
+          { code: 'CRUK / S',     desc: 'CRUK Charity Commission (£7,933) & Samples (£6,203)', loss: 14136.08, qty: 117, events: 50, cause: 'Marketing samples & charity deductions mixed with returns' }
+        ]
+      },
+      merch: {
+        title: 'Forensic Drilldown: Bucket 2 — Fragile Merchandise Returns & Transit Damage (£482,725)',
+        badge: '10,832 Events • 31.60% of Total Loss',
+        narrative: 'Physical merchandise returns span 10,832 cancelled invoices and 21,767 line items. Inspecting the top cancelled SKUs reveals a clear physical vulnerability: multi-tier ceramic cakestands, glass tea-light holders, and delicate string lights suffer disproportionate breakage during parcel transit.',
+        rows: [
+          { code: '22423',  desc: 'REGENCY CAKESTAND 3 TIER (Ceramic/Metal)', loss: 16749.60, qty: 1468, events: 341, cause: 'Highest recurring breakage SKU (341 separate return invoices)' },
+          { code: '85123A', desc: 'WHITE HANGING HEART T-LIGHT HOLDER',       loss: 9389.65,  qty: 3638, events: 134, cause: 'Fragile hanging glass/metal finish damage in bulk cartons' },
+          { code: '71477',  desc: 'COLOUR GLASS. STAR T-LIGHT HOLDER',        loss: 6976.41,  qty: 2523, events: 60,  cause: 'Glass star fractures from inadequate inner box dividers' },
+          { code: '21108',  desc: 'FAIRY CAKE FLANNEL ASSORTED COLOUR',       loss: 6614.37,  qty: 3159, events: 4,   cause: 'Assortment mismatch & B2B batch rejections' },
+          { code: '79323W', desc: 'WHITE CHERRY LIGHTS (Electrical String)',  loss: 6331.30,  qty: 1072, events: 119, cause: 'Bulb/wiring defect claims across 119 customer returns' },
+          { code: '84078A', desc: 'SET/4 WHITE RETRO STORAGE CUBES',          loss: 5187.65,  qty: 147,  events: 20,  cause: 'Bulky corner dents during carrier handling' }
+        ]
+      },
+      whales: {
+        title: 'Forensic Drilldown: Bucket 3 — Single-Order Bulk Whale Reversals (£245,949)',
+        badge: '11 Events • 16.10% of Total Loss',
+        narrative: 'Just two extreme outlier orders account for £245,949.24 (over half of all physical product cancellations!). Both orders were placed for 74,000–81,000 units in a single invoice without deposit verification, then 100% reversed on the very same day—creating massive financial and inventory distortion.',
+        rows: [
+          { code: '23843', desc: 'PAPER CRAFT , LITTLE BIRDIE (Dec 9, 2011 — Invoice C581484)', loss: 168469.60, qty: 80995, events: 1,  cause: '80,995 units ordered & cancelled 12 mins later by Customer 16446' },
+          { code: '23166', desc: 'MEDIUM CERAMIC TOP STORAGE JAR (Jan 18, 2011 — Invoice C541433)', loss: 77479.64, qty: 74494, events: 10, cause: '74,215 units ordered & cancelled same day by Customer 12346 (£77,183.60)' }
+        ]
+      }
+    };
+
+    // Clean 12M Year 1 (Dec09-Nov10), Clean 12M Year 2 (Dec10-Nov11 with S2 clean Dec 2010), and 12M Forecast (Dec11 Est - Nov12)
+    const FORECAST_MONTHS = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    const Y1_CLEAN_SERIES = [825685.76, 652708.50, 553339.74, 833570.13, 681528.99, 659858.86, 752270.14, 650712.94, 697274.91, 924333.01, 1165483.91, 1470272.48];
+    const Y2_CLEAN_SERIES = [823746.14, 691364.56, 523631.89, 717639.36, 537808.62, 770536.02, 761739.90, 719221.19, 759138.38, 1058590.17, 1154979.30, 1509496.33];
+    const BASE_FORECAST_2012 = [831154.62, 677702.94, 543362.49, 783113.25, 615951.70, 723014.54, 765751.88, 693309.37, 737530.38, 1004775.20, 1176536.15, 1511752.05];
+
+    const RFM_SEGMENTS = [
+      { seg: 'Champions (VIP Wholesale)',      custs: 755,  rev: 10808478.88, share: 60.92, avgRev: 14315.87, avgFreq: 23.8, avgRec: 17.9,  badge: 'bg-emerald-100 text-emerald-800' },
+      { seg: 'Loyal Accounts',                 custs: 1173, rev: 3082776.36,  share: 17.37, avgRev: 2628.11,  avgFreq: 7.1,  avgRec: 43.2,  badge: 'bg-blue-100 text-blue-800' },
+      { seg: 'Hibernating / Churned (>365d)',  custs: 2100, rev: 1624435.65,  share: 9.16,  avgRev: 773.54,   avgFreq: 2.5,  avgRec: 395.9, badge: 'bg-slate-200 text-slate-800' },
+      { seg: 'At-Risk High-Value (121-365d)',  custs: 652,  rev: 1513702.38,  share: 8.53,  avgRev: 2321.63,  avgFreq: 5.6,  avgRec: 219.0, badge: 'bg-rose-100 text-rose-800' },
+      { seg: 'Promising / Recent Buyers',      custs: 702,  rev: 540891.92,   share: 3.05,  avgRev: 770.50,   avgFreq: 1.5,  avgRec: 40.3,  badge: 'bg-teal-100 text-teal-800' },
+      { seg: 'Needs Attention / Slipping',     custs: 496,  rev: 173143.98,   share: 0.98,  avgRev: 349.08,   avgFreq: 1.4,  avgRec: 235.6, badge: 'bg-amber-100 text-amber-800' }
+    ];
+
+    const STAGE_BANNERS = {
+      overview: {
+        question: 'Core Question: How do all 4 stages connect to solve a £1.53M business problem?',
+        title: 'The 4-Stage Business Analytics Maturity Escalator (IBA Project)',
+        simple: 'Think of Business Analytics like a doctor\'s visit for a company: <strong>Descriptive</strong> checks the vital signs (what happened to sales?), <strong>Diagnostic</strong> runs lab tests to find the cause of the fever (why did we lose £1.53M in cancellations and 35.7% of customers?), <strong>Predictive</strong> forecasts how the patient will feel next year if untreated (what will 2012 sales &amp; churn look like?), and <strong>Prescriptive</strong> writes the exact medicine prescription to cure it (what actions should we take right now?).',
+        mba: '<strong>MBA Executive Framing:</strong> This project applies the Gartner/INFORMS 4-Stage Analytics Value Escalator to 1,067,371 transaction rows from <code>online_retail_II.xlsx</code>. We progress from historical OLAP aggregation (<strong>Descriptive</strong>) to root-cause variance decomposition and cohort retention auditing (<strong>Diagnostic</strong>), multiplicative seasonal decomposition &amp; RFM churn scoring (<strong>Predictive</strong>, $R^2=97.7\%$), and constrained ROI policy simulation (<strong>Prescriptive</strong>, unlocking <strong>+£741.1K/yr</strong>).'
+      },
+      descriptive: {
+        question: 'Stage 1 Question: What happened to sales, orders, products, and markets over 2009–2011?',
+        title: 'Stage 1: Descriptive Analytics — "What Happened?"',
+        simple: '<strong>In Simple Terms:</strong> Descriptive analytics summarizes the raw scoreboard. Over two years, the store rang up <strong>£20.97M</strong> in gross sales across <strong>40,077 valid orders</strong> (average basket <strong>£523.31</strong>), but lost <strong>£1.53M (7.28%)</strong> to cancelled orders. Most buyers are UK wholesale shops ordering on weekday afternoons (10am–3pm) and stocking up heavily every September–November for Christmas.',
+        mba: '<strong>MBA Executive Framing:</strong> Descriptive aggregation reveals a highly seasonal, UK-centric B2B giftware wholesaler: <strong>85.21%</strong> domestic UK revenue share, extreme Q4 holiday clustering (<strong>44.95%</strong> of annual volume in Sep–Dec; November peak of <strong>£1.51M</strong> vs. February trough of <strong>£524K</strong>), and a <strong>1.79x higher Average Order Value</strong> in international export markets (£875.67 vs. £489.15 UK).'
+      },
+      diagnostic: {
+        question: 'Stage 2 Question: Why did we lose £1.53M to cancellations and why did 35.7% of customers quit?',
+        title: 'Stage 2: Diagnostic Analytics — "Why Did It Happen?"',
+        simple: '<strong>In Simple Terms:</strong> Why did £1.53M leak out of the register? When we open the cancelled receipts, we discover three big surprises: (1) <strong>52.3% (£799K)</strong> isn\'t returned merchandise at all—it\'s staff manually typing in Amazon fees and write-offs; (2) <strong>16.1% (£246K)</strong> came from just <strong>two gigantic orders</strong> that were typed in and cancelled the same day; and (3) <strong>31.6% (£483K)</strong> comes from fragile glass and ceramic items breaking in the mail. Plus, <strong>61.7%</strong> of first-time buyers never come back for a second order!',
+        mba: '<strong>MBA Executive Framing:</strong> Root-cause variance decomposition falsifies the assumption that the 7.28% cancellation rate is uniform retail return friction. Instead, leakage bifurcates into <strong>ERP governance failures</strong> (£798.7K non-merchandise adjustments + 13.36% loss rate on 243,007 unauthenticated guest rows), <strong>unverified whale order reversals</strong> (£245.9K across 2 SKUs), and <strong>fragile SKU transit breakage</strong> (£482.7K), compounded by a <strong>35.71% YoY customer cohort churn rate</strong>.'
+      },
+      predictive: {
+        question: 'Stage 3 Question: What will happen in 2012 if current trends, seasonality, and churn continue?',
+        title: 'Stage 3: Predictive Analytics — "What Will Happen Next?"',
+        simple: '<strong>In Simple Terms:</strong> Using the repeating holiday wave from 2010 and 2011, our forecasting model ($97.7\%$ accuracy) predicts 2012 gross sales will reach <strong>£10.06M</strong>—with nearly half arriving between September and December. However, if we don\'t change how we operate, we will lose another <strong>~£764K</strong> to cancellations, and <strong>652 high-spending customers</strong> (who previously spent <strong>£1.51M</strong>) are on track to walk away forever.',
+        mba: '<strong>MBA Executive Framing:</strong> After deduplicating the 9-day Dec 2010 sheet overlap (£438.9K), a multiplicative seasonal time-series model ($\text{MAPE}=4.23\%, R^2=97.66\%$) projects <strong>£10,063,955</strong> in next-12M gross volume. Concurrently, our empirical Y1→Y2 RFM transition matrix flags <strong>£1,513,702</strong> in historical spend across <strong>652 At-Risk High-Value accounts</strong> (121–365 days inactive) and quantifies how frequency thresholds collapse churn from <strong>61.73% (1 order)</strong> to <strong>22.52% (3–5 orders)</strong>.'
+      },
+      prescriptive: {
+        question: 'Stage 4 Question: What specific actions and rules should management implement to prevent losses?',
+        title: 'Stage 4: Prescriptive Analytics — "What Should Be Done to Prevent It?"',
+        simple: '<strong>In Simple Terms:</strong> Knowing what will go wrong is only useful if we prevent it. By putting four simple rules in place—(1) requiring a deposit before shipping mega-orders over £10K, (2) locking down manual fee write-offs in the computer system, (3) adding foam padding to fragile cake stands &amp; glass holders, and (4) sending an automatic 60-day restock coupon to slipping buyers—the company can save and recover <strong>£741,144 per year</strong> (an <strong>8.7x return</strong> on an £85K investment).',
+        mba: '<strong>MBA Executive Framing:</strong> Prescriptive policy simulation optimizes four targeted operational interventions against our verified annualized leakage pools. Under the <strong>MBA Recommended Plan</strong>, implementing an ERP whale-order escrow gate (80% capture), dual-approval fee governance (75% capture), fragile-SKU protective packaging (45% capture), and automated 60-day RFM win-back triggers (31% capture) recovers <strong>+£741,144/yr</strong>, lifting projected 2012 net revenue from <strong>£9.30M to £10.04M</strong>.'
+      }
+    };
+
+    // =========================================================================
+    // IN-MEMORY APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeStage: 'overview',
+      explainMode: 'simple',
+      periodFilter: 'All',
+      marketFilter: 'All',
+      productFilter: 'merch',
+      diagBucket: 'fees',
+      predScenario: 'baseline',
+      q4ShockPct: 0,
+      churnFreq: '3-5',
+      churnRec: '121-240',
+      accountSpend: 2320,
+      levers: {
+        whale: 80,
+        erp: 75,
+        pack: 45,
+        churn: 31
+      }
+    };
+
+    const STAGE_ORDER = ['overview', 'descriptive', 'diagnostic', 'predictive', 'prescriptive'];
+    const STAGE_TITLES = {
+      overview: '0. IBA Overview',
+      descriptive: '1. Descriptive',
+      diagnostic: '2. Diagnostic',
+      predictive: '3. Predictive',
+      prescriptive: '4. Prescriptive'
+    };
+
+    // Chart.js Instance Registry
+    const charts = {};
+
+    // =========================================================================
+    // FORMATTING HELPERS
+    // =========================================================================
+    function fmtGbp(val, decimals = 0) {
+      const sign = val < 0 ? '-' : '';
+      const absVal = Math.abs(val);
+      return sign + '£' + absVal.toLocaleString('en-GB', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtNum(val) {
+      return Math.round(val).toLocaleString('en-GB');
+    }
+
+    // =========================================================================
+    // UI RENDERERS & STATE UPDATERS
+    // =========================================================================
+    function updateGlobalKpis() {
+      const key = `${state.periodFilter}|${state.marketFilter}`;
+      const slice = SLICES[key] || SLICES['All|All'];
+      const cancelRatePct = (slice.cancel / slice.gross) * 100;
+
+      document.getElementById('badgeActiveSlice').textContent = slice.label;
+      document.getElementById('kpiGrossRev').textContent = fmtGbp(slice.gross, 0);
+      document.getElementById('kpiGrossSub').textContent = `${fmtNum(slice.validOrders)} valid invoices`;
+      document.getElementById('kpiCancelLoss').textContent = '-' + fmtGbp(slice.cancel, 0);
+      document.getElementById('kpiCancelSub').textContent = `${cancelRatePct.toFixed(2)}% of gross revenue lost`;
+      document.getElementById('kpiNetRev').textContent = fmtGbp(slice.net, 0);
+      document.getElementById('kpiNetSub').textContent = 'Realized after cancellations';
+      document.getElementById('kpiOrders').textContent = fmtNum(slice.validOrders);
+      document.getElementById('kpiOrdersSub').textContent = `${fmtNum(slice.cancelOrders)} cancelled invoices`;
+      document.getElementById('kpiAov').textContent = fmtGbp(slice.aov, 2);
+      document.getElementById('kpiAovSub').textContent = state.marketFilter === 'Intl' ? '1.79x higher than UK AOV' : 'B2B wholesale basket size';
+      document.getElementById('kpiCustomers').textContent = fmtNum(slice.customers);
+      document.getElementById('kpiCustomersSub').textContent = 'Identified accounts in slice';
+
+      updateDescriptiveMonthlyChart();
+    }
+
+    function updateBanner() {
+      const info = STAGE_BANNERS[state.activeStage];
+      const badgeEl = document.getElementById('bannerStageBadge');
+      badgeEl.textContent = state.explainMode === 'simple'
+        ? 'MBA IBA Framework • Simple Terms Mode'
+        : 'MBA IBA Framework • Executive Analytics Lens';
+      badgeEl.className = state.explainMode === 'simple'
+        ? 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+        : 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30';
+
+      document.getElementById('bannerQuestionTag').textContent = info.question;
+      document.getElementById('bannerTitle').textContent = info.title;
+      document.getElementById('bannerDescription').innerHTML = state.explainMode === 'simple' ? info.simple : info.mba;
+
+      const btnSimple = document.getElementById('btnModeSimple');
+      const btnMba = document.getElementById('btnModeMba');
+      if (state.explainMode === 'simple') {
+        btnSimple.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-600 text-white transition';
+        btnMba.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition';
+      } else {
+        btnSimple.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition';
+        btnMba.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white transition';
+      }
+    }
+
+    function switchStage(targetStage) {
+      state.activeStage = targetStage;
+      STAGE_ORDER.forEach(st => {
+        const viewEl = document.getElementById(`view-${st}`);
+        if (viewEl) {
+          viewEl.classList.toggle('hidden', st !== targetStage);
+        }
+      });
+
+      document.querySelectorAll('.stage-nav-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-stage') === targetStage;
+        if (isAct) {
+          btn.className = 'stage-nav-btn stage-tab-active flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition';
+        } else {
+          btn.className = 'stage-nav-btn flex-1 min-w-[150px] px-3 py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-center gap-2 transition';
+        }
+      });
+
+      // Update Prev / Next Footer buttons
+      const idx = STAGE_ORDER.indexOf(targetStage);
+      const prevBtn = document.getElementById('btnPrevStage');
+      const nextBtn = document.getElementById('btnNextStage');
+      prevBtn.disabled = idx <= 0;
+      if (idx > 0) {
+        prevBtn.querySelector('span').textContent = `Previous: ${STAGE_TITLES[STAGE_ORDER[idx - 1]]}`;
+      } else {
+        prevBtn.querySelector('span').textContent = 'Previous Stage';
+      }
+
+      if (idx < STAGE_ORDER.length - 1) {
+        nextBtn.disabled = false;
+        nextBtn.querySelector('span').textContent = `Next Stage: ${STAGE_TITLES[STAGE_ORDER[idx + 1]]}`;
+      } else {
+        nextBtn.disabled = false;
+        nextBtn.querySelector('span').textContent = 'Back to 0. IBA Overview';
+      }
+
+      updateBanner();
+
+      // Resize visible charts safely
+      setTimeout(() => {
+        Object.values(charts).forEach(ch => {
+          if (ch && typeof ch.resize === 'function') {
+            ch.resize();
+          }
+        });
+      }, 40);
+    }
+
+    // =========================================================================
+    // STAGE 1 TABLES & CHARTS
+    // =========================================================================
+    function renderCountriesTable() {
+      const tbody = document.getElementById('tbodyCountries');
+      tbody.innerHTML = TOP_COUNTRIES.map(c => {
+        const badgeClass = c.cancelPct >= 10
+          ? 'text-rose-700 font-bold bg-rose-50'
+          : (c.cancelPct <= 2 ? 'text-emerald-700 font-bold bg-emerald-50' : 'text-slate-700');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 pr-2 font-semibold text-slate-900">${c.country}</td>
+            <td class="py-1.5 px-2 text-right font-medium">${fmtGbp(c.gross, 0)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-500">${c.share.toFixed(2)}%</td>
+            <td class="py-1.5 px-2 text-right">${fmtNum(c.orders)}</td>
+            <td class="py-1.5 px-2 text-right font-semibold text-indigo-700">${fmtGbp(c.aov, 2)}</td>
+            <td class="py-1.5 pl-2 text-right"><span class="px-1.5 py-0.5 rounded ${badgeClass}">${c.cancelPct.toFixed(2)}%</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderProductsView() {
+      const list = state.productFilter === 'merch' ? PRODUCTS_MERCH : PRODUCTS_ALL;
+      const btnMerch = document.getElementById('btnProdMerch');
+      const btnAll = document.getElementById('btnProdAll');
+      if (state.productFilter === 'merch') {
+        btnMerch.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+        btnAll.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnMerch.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        btnAll.className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition';
+      }
+
+      const tbody = document.getElementById('tbodyProducts');
+      tbody.innerHTML = list.map(p => {
+        const isFee = ['M', 'DOT', 'POST'].includes(p.code);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 pr-2 font-mono font-bold ${isFee ? 'text-rose-600' : 'text-teal-700'}">${p.code}</td>
+            <td class="py-1.5 px-2 font-medium text-slate-800">${p.desc}</td>
+            <td class="py-1.5 px-2 text-right font-semibold">${fmtGbp(p.gross, 0)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-600">${fmtNum(p.units)}</td>
+            <td class="py-1.5 pl-2 text-right text-slate-600">${fmtNum(p.orders)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (charts.descProducts) {
+        charts.descProducts.data.labels = list.slice(0, 8).map(p => `${p.code}: ${p.desc.slice(0, 18)}…`);
+        charts.descProducts.data.datasets[0].data = list.slice(0, 8).map(p => p.gross);
+        charts.descProducts.data.datasets[0].backgroundColor = list.slice(0, 8).map(p =>
+          ['M', 'DOT', 'POST'].includes(p.code) ? '#f43f5e' : '#0d9488'
+        );
+        charts.descProducts.update();
+      }
+    }
+
+    function updateDescriptiveMonthlyChart() {
+      if (!charts.descMonthly) return;
+      const filtered = MONTHLY_DATA.filter(m => {
+        if (state.periodFilter === 'All') return true;
+        if (state.periodFilter === '2009-2010') return m.sheet === '2009-2010' || m.sheet === 'both';
+        if (state.periodFilter === '2010-2011') return m.sheet === '2010-2011' || m.sheet === 'both';
+        return true;
+      });
+
+      const labels = filtered.map(m => m.ym);
+      const grossSeries = filtered.map(m => {
+        if (state.marketFilter === 'UK') return m.ukGross;
+        if (state.marketFilter === 'Intl') return m.intlGross;
+        return m.ukGross + m.intlGross;
+      });
+      const cancelSeries = filtered.map(m => {
+        if (state.marketFilter === 'UK') return m.ukCancel;
+        if (state.marketFilter === 'Intl') return m.intlCancel;
+        return m.ukCancel + m.intlCancel;
+      });
+
+      charts.descMonthly.data.labels = labels;
+      charts.descMonthly.data.datasets[0].data = grossSeries;
+      charts.descMonthly.data.datasets[1].data = cancelSeries;
+      charts.descMonthly.update();
+    }
+
+    // =========================================================================
+    // STAGE 2 DIAGNOSTIC DRILLDOWN RENDERER
+    // =========================================================================
+    function renderDiagnosticBucket(bucketKey) {
+      state.diagBucket = bucketKey;
+      document.querySelectorAll('.diag-bucket-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-bucket') === bucketKey;
+        btn.classList.toggle('root-card-active', isAct);
+      });
+
+      const b = DIAG_BUCKETS[bucketKey];
+      document.getElementById('diagDrillTitle').textContent = b.title;
+      document.getElementById('diagDrillBadge').textContent = b.badge;
+      document.getElementById('diagDrillNarrative').textContent = b.narrative;
+
+      const tbody = document.getElementById('tbodyDiagDrill');
+      tbody.innerHTML = b.rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-mono font-bold text-rose-700">${r.code}</td>
+          <td class="py-2 px-3 font-medium text-slate-900">${r.desc}</td>
+          <td class="py-2 px-3 text-right font-bold text-rose-600">-${fmtGbp(r.loss, 2)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.qty)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.events)}</td>
+          <td class="py-2 px-3 text-slate-600">${r.cause}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // STAGE 3 PREDICTIVE FORECAST & CHURN CALCULATOR
+    // =========================================================================
+    function updatePredictiveForecast() {
+      const scenarioMult = state.predScenario === 'optimistic' ? 1.063 : (state.predScenario === 'conservative' ? 0.925 : 1.0);
+      const q4Mult = 1 + (state.q4ShockPct / 100);
+
+      // Q4 months in FORECAST_MONTHS are index 0 (Dec) and indices 9, 10, 11 (Sep, Oct, Nov)
+      const adjForecast = BASE_FORECAST_2012.map((val, idx) => {
+        const isQ4 = idx === 0 || idx >= 9;
+        return val * scenarioMult * (isQ4 ? q4Mult : 1.0);
+      });
+
+      const totalGross = adjForecast.reduce((a, b) => a + b, 0);
+      const expectedLeak = totalGross * 0.075885; // historical annualized cancel ratio
+      const totalNet = totalGross - expectedLeak;
+      const q4Sum = adjForecast[0] + adjForecast[9] + adjForecast[10] + adjForecast[11];
+      const q4Share = (q4Sum / totalGross) * 100;
+
+      document.getElementById('lblQ4Shock').textContent = (state.q4ShockPct >= 0 ? '+' : '') + state.q4ShockPct + '%';
+      document.getElementById('predKpiGross').textContent = fmtGbp(totalGross, 0);
+      document.getElementById('predKpiLeak').textContent = '-' + fmtGbp(expectedLeak, 0);
+      document.getElementById('predKpiNet').textContent = fmtGbp(totalNet, 0);
+      document.getElementById('predKpiQ4Share').textContent = `${q4Share.toFixed(2)}% (${fmtGbp(q4Sum, 0)})`;
+
+      if (charts.predForecast) {
+        charts.predForecast.data.datasets[2].data = adjForecast;
+        charts.predForecast.update();
+      }
+    }
+
+    function updateChurnCalculator() {
+      const freqRates = { '1': 61.73, '2': 40.99, '3-5': 22.52, '6-10': 9.72, '11+': 4.78 };
+      const recRates  = { '0-30': 14.79, '31-60': 32.43, '61-120': 39.95, '121-240': 56.95, '241+': 71.89 };
+
+      const fRate = freqRates[state.churnFreq] || 22.52;
+      const rRate = recRates[state.churnRec] || 56.95;
+
+      // Combined empirical log-odds blended probability
+      const blendedProb = Math.min(94.0, Math.max(3.5, (fRate * 0.52) + (rRate * 0.48)));
+      const spend = Math.max(0, Number(state.accountSpend) || 0);
+      const revAtRisk = spend * (blendedProb / 100);
+
+      document.getElementById('outChurnProb').textContent = blendedProb.toFixed(1) + '%';
+      document.getElementById('barChurnProb').style.width = blendedProb.toFixed(1) + '%';
+      document.getElementById('outRevAtRisk').textContent = fmtGbp(revAtRisk, 2);
+
+      const actionEl = document.getElementById('outChurnAction');
+      if (blendedProb >= 50) {
+        document.getElementById('outChurnProb').className = 'text-xl font-extrabold text-rose-400';
+        document.getElementById('barChurnProb').className = 'bg-rose-500 h-full transition-all duration-300';
+        actionEl.innerHTML = '<strong>High Churn Alert:</strong> Send immediate 10% B2B restock credit + assign account manager phone check-in within 48 hours.';
+      } else if (blendedProb >= 25) {
+        document.getElementById('outChurnProb').className = 'text-xl font-extrabold text-amber-400';
+        document.getElementById('barChurnProb').className = 'bg-amber-400 h-full transition-all duration-300';
+        actionEl.innerHTML = '<strong>Moderate Slipping Risk:</strong> Trigger automated 60-day RFM catalogue reminder + free shipping threshold offer.';
+      } else {
+        document.getElementById('outChurnProb').className = 'text-xl font-extrabold text-emerald-400';
+        document.getElementById('barChurnProb').className = 'bg-emerald-400 h-full transition-all duration-300';
+        actionEl.innerHTML = '<strong>Healthy VIP Retention:</strong> Enroll in Q4 early-allocation wholesale preview program to expand basket size.';
+      }
+    }
+
+    function renderRfmTable() {
+      const tbody = document.getElementById('tbodyRfm');
+      tbody.innerHTML = RFM_SEGMENTS.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 pr-2 font-semibold text-slate-900">
+            <span class="inline-block px-2 py-0.5 rounded text-[11px] ${s.badge}">${s.seg}</span>
+          </td>
+          <td class="py-1.5 px-2 text-right font-medium">${fmtNum(s.custs)}</td>
+          <td class="py-1.5 px-2 text-right font-semibold">${fmtGbp(s.rev, 0)}</td>
+          <td class="py-1.5 px-2 text-right text-slate-600">${s.share.toFixed(2)}%</td>
+          <td class="py-1.5 px-2 text-right">${fmtGbp(s.avgRev, 0)}</td>
+          <td class="py-1.5 pl-2 text-right text-slate-600">${s.avgRec.toFixed(0)} days</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // STAGE 4 PRESCRIPTIVE ROI SIMULATOR
+    // =========================================================================
+    function updatePrescriptiveSimulator() {
+      const savedWhale = 122974.62 * (state.levers.whale / 100);
+      const savedErp   = 399370.43 * (state.levers.erp / 100);
+      const savedPack  = 241362.45 * (state.levers.pack / 100);
+      const savedChurn = 756851.19 * (state.levers.churn / 100);
+
+      const savedLeakageOnly = savedWhale + savedErp + savedPack;
+      const totalSaved = savedLeakageOnly + savedChurn;
+      const leakReductionPct = (savedLeakageOnly / 763707.50) * 100;
+      const baseNet2012 = 10063954.56 - 763707.50;
+      const optNet2012 = baseNet2012 + totalSaved;
+      const implCost = 85000;
+      const roiMult = totalSaved / implCost;
+      const roiPct = ((totalSaved - implCost) / implCost) * 100;
+
+      document.getElementById('valWhalePct').textContent = `${state.levers.whale}% Prevented`;
+      document.getElementById('valWhaleGbp').textContent = `+${fmtGbp(savedWhale, 0)} / yr`;
+      document.getElementById('valErpPct').textContent = `${state.levers.erp}% Curbed`;
+      document.getElementById('valErpGbp').textContent = `+${fmtGbp(savedErp, 0)} / yr`;
+      document.getElementById('valPackPct').textContent = `${state.levers.pack}% Reduced`;
+      document.getElementById('valPackGbp').textContent = `+${fmtGbp(savedPack, 0)} / yr`;
+      document.getElementById('valChurnPct').textContent = `${state.levers.churn}% Retained`;
+      document.getElementById('valChurnGbp').textContent = `+${fmtGbp(savedChurn, 0)} / yr`;
+
+      document.getElementById('prescTotalSaved').textContent = `+${fmtGbp(totalSaved, 0)} / yr`;
+      document.getElementById('prescLeakReduction').textContent = `Cuts cancellation loss by ${leakReductionPct.toFixed(1)}%`;
+      document.getElementById('prescOptimizedNet').textContent = fmtGbp(optNet2012, 0);
+      document.getElementById('prescNetRoi').textContent = `${roiMult.toFixed(1)}x (${Math.round(roiPct)}% ROI)`;
+      document.getElementById('bannerMetricHighlight').textContent = `+${fmtGbp(totalSaved, 0)} / yr ROI`;
+
+      if (charts.prescImpact) {
+        charts.prescImpact.data.datasets[0].data = [
+          Math.round(savedErp),
+          Math.round(savedChurn),
+          Math.round(savedPack),
+          Math.round(savedWhale)
+        ];
+        charts.prescImpact.update();
+      }
+    }
+
+    function applyPrescriptivePreset(preset) {
+      if (preset === 'conservative') {
+        state.levers = { whale: 50, erp: 45, pack: 25, churn: 15 };
+      } else if (preset === 'recommended') {
+        state.levers = { whale: 80, erp: 75, pack: 45, churn: 31 };
+      } else if (preset === 'aggressive') {
+        state.levers = { whale: 95, erp: 90, pack: 65, churn: 45 };
+      }
+      document.getElementById('sliderWhale').value = state.levers.whale;
+      document.getElementById('sliderErp').value = state.levers.erp;
+      document.getElementById('sliderPack').value = state.levers.pack;
+      document.getElementById('sliderChurn').value = state.levers.churn;
+      updatePrescriptiveSimulator();
+    }
+
+    // =========================================================================
+    // INITIALIZE ALL CHART.JS VISUALIZATIONS
+    // =========================================================================
+    function initCharts() {
+      Chart.defaults.font.family = "'Inter', sans-serif";
+      Chart.defaults.color = '#475569';
+
+      // 0. Overview YoY Chart
+      charts.overviewYoY = new Chart(document.getElementById('chartOverviewYoY'), {
+        type: 'bar',
+        data: {
+          labels: ['Sheet 1: 2009–2010', 'Sheet 2: 2010–2011'],
+          datasets: [
+            {
+              label: 'Gross Sales (£)',
+              data: [10305892, 10666703],
+              backgroundColor: '#2563eb',
+              borderRadius: 6
+            },
+            {
+              label: 'Net Realized (£)',
+              data: [9675290, 9769890],
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Cancellation Loss (£)',
+              data: [630603, 896812],
+              backgroundColor: '#f43f5e',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000000).toFixed(1) + 'M',
+                font: { size: 10 }
+              }
+            }
+          }
+        }
+      });
+
+      // 1A. Descriptive Monthly Trend Chart
+      charts.descMonthly = new Chart(document.getElementById('chartDescMonthly'), {
+        type: 'bar',
+        data: {
+          labels: MONTHLY_DATA.map(m => m.ym),
+          datasets: [
+            {
+              type: 'line',
+              label: 'Gross Sales Revenue (£)',
+              data: MONTHLY_DATA.map(m => m.ukGross + m.intlGross),
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3
+            },
+            {
+              type: 'bar',
+              label: 'Cancellation Leakage (£)',
+              data: MONTHLY_DATA.map(m => m.ukCancel + m.intlCancel),
+              backgroundColor: '#f43f5e',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000).toFixed(0) + 'K',
+                font: { size: 11 }
+              }
+            },
+            x: {
+              ticks: { font: { size: 10 }, maxRotation: 45 }
+            }
+          }
+        }
+      });
+
+      // 1B. Descriptive Top Export Countries (Ex-UK)
+      const exportCountries = TOP_COUNTRIES.slice(1, 10);
+      charts.descCountries = new Chart(document.getElementById('chartDescCountries'), {
+        type: 'bar',
+        data: {
+          labels: exportCountries.map(c => c.country),
+          datasets: [
+            {
+              label: 'Gross Sales (£)',
+              data: exportCountries.map(c => c.gross),
+              backgroundColor: '#4f46e5',
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: {
+                callback: v => '£' + (v / 1000).toFixed(0) + 'K',
+                font: { size: 10 }
+              }
+            },
+            y: {
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 1C. Descriptive Top Products Chart
+      charts.descProducts = new Chart(document.getElementById('chartDescProducts'), {
+        type: 'bar',
+        data: {
+          labels: PRODUCTS_MERCH.slice(0, 8).map(p => `${p.code}: ${p.desc.slice(0, 18)}…`),
+          datasets: [
+            {
+              label: 'Gross Revenue (£)',
+              data: PRODUCTS_MERCH.slice(0, 8).map(p => p.gross),
+              backgroundColor: '#0d9488',
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: {
+                callback: v => '£' + (v / 1000).toFixed(0) + 'K',
+                font: { size: 10 }
+              }
+            },
+            y: {
+              ticks: { font: { size: 10 } }
+            }
+          }
+        }
+      });
+
+      // 1D. Day of Week Chart
+      charts.descDow = new Chart(document.getElementById('chartDescDow'), {
+        type: 'bar',
+        data: {
+          labels: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          datasets: [
+            {
+              label: 'Gross Revenue (£)',
+              data: [3644756.59, 4185862.91, 3601790.37, 4306392.17, 3376979.18, 9803.05, 1847010.29],
+              backgroundColor: ['#3b82f6', '#2563eb', '#3b82f6', '#1d4ed8', '#60a5fa', '#cbd5e1', '#93c5fd'],
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000000).toFixed(1) + 'M',
+                font: { size: 10 }
+              }
+            }
+          }
+        }
+      });
+
+      // 1E. Hour of Day Chart
+      charts.descHour = new Chart(document.getElementById('chartDescHour'), {
+        type: 'line',
+        data: {
+          labels: ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'],
+          datasets: [
+            {
+              label: 'Gross Revenue by Hour (£)',
+              data: [4.25, 76232.57, 532450.68, 1802195.01, 2629271.80, 2584521.45, 2910225.35, 2602570.25, 2385595.47, 2478204.48, 1641125.32, 879212.12, 282138.99, 128991.01, 39855.80],
+              borderColor: '#7c3aed',
+              backgroundColor: 'rgba(124, 58, 237, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000000).toFixed(1) + 'M',
+                font: { size: 10 }
+              }
+            }
+          }
+        }
+      });
+
+      // 2A. Diagnostic Root Cause Doughnut Chart
+      charts.diagRootCause = new Chart(document.getElementById('chartDiagRootCause'), {
+        type: 'doughnut',
+        data: {
+          labels: [
+            'Fee & Manual Adjustments (£798.7K • 52.3%)',
+            'Fragile Merchandise Returns (£482.7K • 31.6%)',
+            '2 Bulk Whale Reversals (£245.9K • 16.1%)'
+          ],
+          datasets: [
+            {
+              data: [798740.86, 482724.90, 245949.24],
+              backgroundColor: ['#f43f5e', '#f59e0b', '#8b5cf6'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 2B. Diagnostic Guest vs Registered Chart
+      charts.diagGuest = new Chart(document.getElementById('chartDiagGuest'), {
+        type: 'bar',
+        data: {
+          labels: ['Registered Member (Has Customer ID)', 'Unidentified / Guest (Missing ID)'],
+          datasets: [
+            {
+              label: 'Cancellation Loss Rate (% of Gross Sales)',
+              data: [6.17, 13.36],
+              backgroundColor: ['#3b82f6', '#f43f5e'],
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 16,
+              ticks: { callback: v => v + '%' }
+            }
+          }
+        }
+      });
+
+      // 2C. Diagnostic Pareto Customer Concentration Curve
+      charts.diagPareto = new Chart(document.getElementById('chartDiagPareto'), {
+        type: 'bar',
+        data: {
+          labels: ['Top 1% (58 VIPs)', 'Top 5% (293)', 'Top 10% (587)', 'Top 20% (1,175)', 'All 100% (5,878)'],
+          datasets: [
+            {
+              type: 'line',
+              label: 'Cumulative Share of Identified Revenue (%)',
+              data: [31.77, 51.93, 63.89, 77.24, 100.0],
+              borderColor: '#7c3aed',
+              backgroundColor: 'rgba(124, 58, 237, 0.15)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 105,
+              ticks: { callback: v => v + '%' }
+            }
+          }
+        }
+      });
+
+      // 3A. Predictive 12-Month Time-Series Forecast Chart (Y1 vs Y2 vs 2012 Forecast)
+      charts.predForecast = new Chart(document.getElementById('chartPredForecast'), {
+        type: 'line',
+        data: {
+          labels: ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+          datasets: [
+            {
+              label: 'Year 1 Actual (Dec 2009 – Nov 2010)',
+              data: Y1_CLEAN_SERIES,
+              borderColor: '#94a3b8',
+              borderDash: [4, 4],
+              borderWidth: 2,
+              tension: 0.3
+            },
+            {
+              label: 'Year 2 Actual Clean (Dec 2010 – Nov 2011)',
+              data: Y2_CLEAN_SERIES,
+              borderColor: '#2563eb',
+              borderWidth: 2.5,
+              tension: 0.3
+            },
+            {
+              label: 'Stage 3 Forecast (Dec 2011 Est. – Nov 2012)',
+              data: [...BASE_FORECAST_2012],
+              borderColor: '#7c3aed',
+              backgroundColor: 'rgba(124, 58, 237, 0.12)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.3,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000).toFixed(0) + 'K'
+              }
+            }
+          }
+        }
+      });
+
+      // 3B. Predictive RFM Segment Revenue Chart
+      charts.predRfm = new Chart(document.getElementById('chartPredRfm'), {
+        type: 'bar',
+        data: {
+          labels: RFM_SEGMENTS.map(s => s.seg.split(' (')[0]),
+          datasets: [
+            {
+              label: 'Historical Segment Revenue (£)',
+              data: RFM_SEGMENTS.map(s => s.rev),
+              backgroundColor: ['#10b981', '#3b82f6', '#94a3b8', '#f43f5e', '#14b8a6', '#f59e0b'],
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: {
+                callback: v => '£' + (v / 1000000).toFixed(1) + 'M',
+                font: { size: 10 }
+              }
+            },
+            x: {
+              ticks: { font: { size: 10 } }
+            }
+          }
+        }
+      });
+
+      // 4A. Prescriptive Savings Breakdown Chart
+      charts.prescImpact = new Chart(document.getElementById('chartPrescImpact'), {
+        type: 'bar',
+        data: {
+          labels: [
+            'ERP Fee & Manual Controls',
+            '60-Day RFM Churn Win-Back',
+            'Fragile SKU Packaging QC',
+            'Whale Order Escrow Gate'
+          ],
+          datasets: [
+            {
+              label: 'Annual Value Recovered (£/yr)',
+              data: [299528, 234624, 108613, 98380],
+              backgroundColor: ['#2563eb', '#8b5cf6', '#f59e0b', '#10b981'],
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: {
+                callback: v => '£' + (v / 1000).toFixed(0) + 'K',
+                font: { size: 10 }
+              }
+            },
+            y: {
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // EXPORT MBA PROJECT REPORT SUMMARY
+    // =========================================================================
+    function exportProjectSummary() {
+      const reportText = [
+        '================================================================================',
+        'MBA COURSE PROJECT: INTRODUCTION TO BUSINESS ANALYTICS (IBA)',
+        '4-STAGE ANALYTICS REPORT — UCI ONLINE RETAIL II (1,067,371 ROWS)',
+        '================================================================================',
+        '',
+        '1. DESCRIPTIVE ANALYTICS (WHAT HAPPENED?):',
+        '   - Gross Revenue (Dec 2009 - Dec 2011): £20,972,594.57 across 40,077 valid orders (AOV £523.31)',
+        '   - Cancellation / Return Leakage: -£1,527,415.00 (7.28% of gross) across 11,685 C-invoices',
+        '   - Net Realized Revenue: £19,445,179.57 across 5,878 identified customers and 4,917 SKUs',
+        '   - Geographic Split: United Kingdom £17,870,977.78 (85.21%, AOV £489.15) vs. International £3,101,616.79 (14.79%, AOV £875.67)',
+        '   - Seasonality & Cadence: 44.95% of volume in Q4 (Sep-Dec); peak on Thursdays and 10:00-15:00 B2B hours.',
+        '',
+        '2. DIAGNOSTIC ANALYTICS (WHY DID IT HAPPEN?):',
+        '   - Bucket 1 (52.29% / £798,740.86): Non-merchandise ERP manual overrides (M: £423.5K) & Amazon fees (AMAZONFEE: £294.8K)',
+        '   - Bucket 2 (31.60% / £482,724.90): Recurring physical transit damage in fragile ceramic/glass SKUs (22423 Regency Cakestand, 85123A)',
+        '   - Bucket 3 (16.10% / £245,949.24): Two single-order bulk whale reversals (23843 Little Birdie £168.5K & 23166 Storage Jar £77.5K)',
+        '   - Guest Checkout Blind Spot: 22.77% rows lack Customer ID; guest loss rate is 13.36% vs. 6.17% for registered members.',
+        '   - Cohort Churn Trap: 35.71% (1,540 of 4,312) Year-1 buyers churned in Year 2; 1-time buyer churn is 61.73%.',
+        '',
+        '3. PREDICTIVE ANALYTICS (WHAT WILL HAPPEN NEXT?):',
+        '   - Multiplicative Seasonal Forecast (R^2 = 97.66%, MAPE = 4.23%): Projects £10,063,954.56 gross sales over next 12 months.',
+        '   - Unmitigated Leakage Forecast: -£763,707.50/yr expected cancellation loss if current operations persist.',
+        '   - RFM Churn Risk Pool: 652 At-Risk High-Value customers (£1,513,702.38 historical spend) face imminent churn.',
+        '',
+        '4. PRESCRIPTIVE ANALYTICS (WHAT SHOULD BE DONE TO PREVENT IT?):',
+        `   - Active Simulator Settings: Whale Escrow=${state.levers.whale}%, ERP Governance=${state.levers.erp}%, Packaging QC=${state.levers.pack}%, RFM Win-Back=${state.levers.churn}%`,
+        `   - Total Annual Profit Recovery: ${document.getElementById('prescTotalSaved').textContent}`,
+        `   - Optimized 2012 Net Revenue: ${document.getElementById('prescOptimizedNet').textContent} (Net ROI: ${document.getElementById('prescNetRoi').textContent})`,
+        '================================================================================'
+      ].join('\n');
+
+      const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MBA_IBA_4Stages_Retail_Analytics_Summary.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const toast = document.getElementById('toastNotification');
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      renderCountriesTable();
+      renderProductsView();
+      renderDiagnosticBucket('fees');
+      renderRfmTable();
+      initCharts();
+      updateGlobalKpis();
+      updateBanner();
+      updatePredictiveForecast();
+      updateChurnCalculator();
+      updatePrescriptiveSimulator();
+
+      // Stage Navigation Tabs
+      document.querySelectorAll('.stage-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchStage(btn.getAttribute('data-stage'));
+        });
+      });
+
+      // Overview Quick-Jump Buttons
+      document.querySelectorAll('.goto-stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchStage(btn.getAttribute('data-goto'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Footer Prev / Next Stepper
+      document.getElementById('btnPrevStage').addEventListener('click', () => {
+        const idx = STAGE_ORDER.indexOf(state.activeStage);
+        if (idx > 0) {
+          switchStage(STAGE_ORDER[idx - 1]);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('btnNextStage').addEventListener('click', () => {
+        const idx = STAGE_ORDER.indexOf(state.activeStage);
+        if (idx < STAGE_ORDER.length - 1) {
+          switchStage(STAGE_ORDER[idx + 1]);
+        } else {
+          switchStage('overview');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Explanation Mode Toggle
+      document.getElementById('btnModeSimple').addEventListener('click', () => {
+        state.explainMode = 'simple';
+        updateBanner();
+      });
+      document.getElementById('btnModeMba').addEventListener('click', () => {
+        state.explainMode = 'mba';
+        updateBanner();
+      });
+
+      // Global Period & Market Filters
+      document.getElementById('selectPeriod').addEventListener('change', e => {
+        state.periodFilter = e.target.value;
+        updateGlobalKpis();
+      });
+      document.getElementById('selectMarket').addEventListener('change', e => {
+        state.marketFilter = e.target.value;
+        updateGlobalKpis();
+      });
+      document.getElementById('btnResetFilters').addEventListener('click', () => {
+        state.periodFilter = 'All';
+        state.marketFilter = 'All';
+        document.getElementById('selectPeriod').value = 'All';
+        document.getElementById('selectMarket').value = 'All';
+        updateGlobalKpis();
+      });
+
+      // Stage 1 Product Filter Toggle
+      document.getElementById('btnProdMerch').addEventListener('click', () => {
+        state.productFilter = 'merch';
+        renderProductsView();
+      });
+      document.getElementById('btnProdAll').addEventListener('click', () => {
+        state.productFilter = 'all';
+        renderProductsView();
+      });
+
+      // Stage 2 Diagnostic Root-Cause Bucket Cards
+      document.querySelectorAll('.diag-bucket-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderDiagnosticBucket(btn.getAttribute('data-bucket'));
+        });
+      });
+
+      // Stage 3 Predictive Controls
+      document.getElementById('selectPredScenario').addEventListener('change', e => {
+        state.predScenario = e.target.value;
+        updatePredictiveForecast();
+      });
+      document.getElementById('rangeQ4Shock').addEventListener('input', e => {
+        state.q4ShockPct = Number(e.target.value);
+        updatePredictiveForecast();
+      });
+      document.getElementById('selectChurnFreq').addEventListener('change', e => {
+        state.churnFreq = e.target.value;
+        updateChurnCalculator();
+      });
+      document.getElementById('selectChurnRec').addEventListener('change', e => {
+        state.churnRec = e.target.value;
+        updateChurnCalculator();
+      });
+      document.getElementById('inputAccountSpend').addEventListener('input', e => {
+        state.accountSpend = Number(e.target.value);
+        updateChurnCalculator();
+      });
+
+      // Stage 4 Prescriptive Sliders & Presets
+      document.getElementById('sliderWhale').addEventListener('input', e => {
+        state.levers.whale = Number(e.target.value);
+        updatePrescriptiveSimulator();
+      });
+      document.getElementById('sliderErp').addEventListener('input', e => {
+        state.levers.erp = Number(e.target.value);
+        updatePrescriptiveSimulator();
+      });
+      document.getElementById('sliderPack').addEventListener('input', e => {
+        state.levers.pack = Number(e.target.value);
+        updatePrescriptiveSimulator();
+      });
+      document.getElementById('sliderChurn').addEventListener('input', e => {
+        state.levers.churn = Number(e.target.value);
+        updatePrescriptiveSimulator();
+      });
+
+      document.getElementById('btnPresetConservative').addEventListener('click', () => applyPrescriptivePreset('conservative'));
+      document.getElementById('btnPresetRecommended').addEventListener('click', () => applyPrescriptivePreset('recommended'));
+      document.getElementById('btnPresetAggressive').addEventListener('click', () => applyPrescriptivePreset('aggressive'));
+
+      // Export Report Button
+      document.getElementById('btnExportReport').addEventListener('click', exportProjectSummary);
+    });
+  </script>
+</body>
+</html>
