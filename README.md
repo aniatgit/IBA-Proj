@@ -3,7 +3,7 @@ This is a project work for business analytics
 
 Download the HTML file for understanding what's happening here
 
-You can read the PDF like a vlog post
+You can read the PDF like a blog post
 
 The Jupiter notebook file is to get a clearer understand of my thought process while making this project.
 
